@@ -20,7 +20,7 @@ It runs as a static page (open `index.html`), installs as a native-feeling app o
   - Live SVG chart and full amortisation schedule (yearly or monthly), rendered from the same simulation as every headline number
   - Savings split into *by offset*, *by extras*, and *combined* — in dollars **and** time
 - **Stamp duty** — all eight Australian states and territories with proper tiered scales; owner-occupier / investor / first-home-buyer toggle, with FHB concessions applied for NSW, VIC, QLD, WA, SA, TAS, ACT, NT
-- **Borrowing power** — uses ATO 2024–25 resident tax brackets, dependant adjustments, and an APRA-style serviceability buffer
+- **Borrowing power** — uses ATO 2026–27 resident tax brackets, dependant adjustments, and an APRA-style serviceability buffer
 - **LMI estimator** — six LVR bands × six loan-size tiers, modelled on industry-standard premium grids
 - **Installable + offline** — service worker caches everything on first load; "Add to Home Screen" makes it look and feel like a native app
 
@@ -56,7 +56,6 @@ To install on a phone, open the served URL in Safari (iOS) or Chrome (Android) a
 ├── service-worker.js       # Offline caching (bump CACHE on every asset change)
 ├── icons/
 │   └── icon.svg            # App icon
-├── CLAUDE.md               # Notes for AI coding assistants
 └── README.md
 ```
 
@@ -68,7 +67,7 @@ Each calculator is a small, deterministic function in [app.js](app.js). The math
 
 - **Loan** runs a single month-by-month simulation (`simulateScenario`) — interest accrues on `balance − offset`, dated extra repayments and rate changes apply as events, and every output (repayment, payoff time, chart, schedule, savings) is a view of the same simulation. The contractual repayment for a new loan is the standard amortising amount `P = L · r / (1 − (1+r)^−n)`; savings are decomposed against a no-offset / no-extras baseline
 - **Stamp duty** uses tiered, per-state scales; FHB concessions phase in/out across published thresholds
-- **Borrowing power** computes after-tax monthly income (2024–25 brackets), subtracts living expenses + dependant cost + existing debts, applies an 85% lender buffer, then back-solves for max loan at the assessment rate
+- **Borrowing power** computes after-tax monthly income (2026–27 brackets), subtracts living expenses + dependant cost + existing debts, applies an 85% lender buffer, then back-solves for max loan at the assessment rate
 - **LMI** is looked up in a 6×6 grid keyed on LVR band and loan-size tier
 
 ## Disclaimer

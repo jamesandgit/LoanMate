@@ -216,6 +216,55 @@ function pmt(principal, annualRate, years, periodsPerYear = 12) {
   return (principal * r) / (1 - Math.pow(1 + r, -n));
 }
 
+/**
+ * Standard amortisation at a fixed payment frequency (nominal rate / periods).
+ * Used to explain lender fortnightly/weekly debits, which are monthly/2 or
+ * monthly/4 — 26 or 52 of those equal 13 monthly repayments a year.
+ */
+function amortisePeriods(principal, annualRate, payment, periodsPerYear) {
+  const r = annualRate / periodsPerYear;
+  let balance = principal;
+  let interest = 0;
+  let periods = 0;
+  const cap = Math.ceil(periodsPerYear * 100);
+  while (balance > 0.01 && periods < cap) {
+    periods++;
+    const intThis = balance * r;
+    if (payment <= intThis + 1e-6) return { periods, interest, unpaid: true };
+    let pay = payment;
+    if (intThis + balance <= pay) pay = intThis + balance;
+    interest += intThis;
+    balance -= (pay - intThis);
+  }
+  return { periods, interest, unpaid: balance > 0.01 };
+}
+
+/**
+ * Compare a full-term monthly loan with the lender shortcut of debiting
+ * monthly/2 each fortnight or monthly/4 each week. Interest during an
+ * interest-only period is the same either way (balance unchanged); the
+ * saving is earned in the principal-and-interest phase.
+ */
+function frequencyComparison(amount, annualRate, termMonths, ioMonths, freq) {
+  const io = Math.max(0, Math.min(ioMonths || 0, termMonths - 1));
+  const amortYears = Math.max(1 / 12, (termMonths - io) / 12);
+  const monthlyPay = pmt(amount, annualRate, amortYears, 12);
+  const ppy = freq === 'weekly' ? 52 : 26;
+  const lenderPay = monthlyPay / (freq === 'weekly' ? 4 : 2);
+  const truePay = pmt(amount, annualRate, amortYears, ppy);
+  const base = amortisePeriods(amount, annualRate, monthlyPay, 12);
+  const accel = amortisePeriods(amount, annualRate, lenderPay, ppy);
+  const ioInterest = io * amount * annualRate / 12;
+  const baseMonths = io + base.periods;
+  const accelMonths = io + Math.round(accel.periods / ppy * 12);
+  return {
+    monthlyPay, lenderPay, truePay, ppy,
+    baseMonths, baseInterest: base.interest + ioInterest,
+    accelMonths, accelInterest: accel.interest + ioInterest,
+    unpaid: base.unpaid || accel.unpaid
+  };
+}
+
 function formatMonths(m) {
   if (!isFinite(m) || m <= 0) return '—';
   let y = Math.floor(m / 12);
@@ -552,6 +601,7 @@ function calcLoan() {
   // Existing loan needs a repayment to project anything
   if (!isNew && payment <= 0) {
     hero.textContent = '—';
+    hero.dataset.result = '—';
     guard.hidden = false;
     hideProjection(true);
     updateMiniBar();
@@ -598,6 +648,7 @@ function calcLoan() {
     payErr.hidden = false;
     payWrap.classList.add('invalid');
     hero.textContent = '—';
+    hero.dataset.result = '—';
     hideProjection(true);
     updateMiniBar();
     return;
@@ -614,6 +665,7 @@ function calcLoan() {
     setMoneyAnimated(hero, displayBase + extra);
   } else {
     hero.textContent = formatMonths(sim.rows.length);
+    hero.dataset.result = hero.textContent;
   }
 
   // --- Cards ---
@@ -719,22 +771,37 @@ function calcLoan() {
   renderChart(sim, amount);
   renderSchedule(sim);
 
-  // --- Frequency honesty note (new mode, non-monthly) ---
+  // --- Frequency note (new mode, non-monthly) ---
+  // Lender "fortnightly" is monthly ÷ 2, and "weekly" is monthly ÷ 4.
+  // 26 or 52 of those equal 13 monthly repayments a year, so the loan
+  // finishes early. The smaller figure in the hero is the true amortising
+  // payment, which runs the full term. Compared with nominal compounding
+  // at each frequency (independent of the month-by-month schedule).
   if (isNew && lnFreq !== 'monthly') {
     const label = lnFreq === 'fortnightly' ? 'fortnight' : 'week';
-    const lenderDiv = lnFreq === 'fortnightly' ? 2 : 4;
-    const realWeeks = lnFreq === 'fortnightly' ? 26 : 52;
-    const monthlyPay = pmt(amount, rate, (termMonths - ioMonths) / 12, 12);
-    const shown = payment > 0 ? payment + extra
-      : pmt(amount, rate, (termMonths - ioMonths) / 12, ppy) + extra;
+    const split = lnFreq === 'fortnightly' ? 'monthly repayment ÷ 2' : 'monthly repayment ÷ 4';
+    const cmp = frequencyComparison(amount, rate, termMonths, ioMonths, lnFreq);
+    const baseInt = Math.round(cmp.baseInterest);
+    const accelInt = Math.round(cmp.accelInterest);
+    const intSaved = Math.max(0, baseInt - accelInt);
+    const timeSaved = Math.max(0, cmp.baseMonths - cmp.accelMonths);
+    const matchesHero = payment <= 0 && extra <= 0;
+    const trueSentence = matchesHero
+      ? `The <strong>${fmt2.format(cmp.truePay)}</strong> shown above is the smaller true ${label}ly repayment. It takes the full <strong>${formatMonths(cmp.baseMonths)}</strong> and does not make that extra payment.`
+      : `The smaller true ${label}ly repayment is <strong>${fmt2.format(cmp.truePay)}</strong>. It takes the full term and does not make that extra payment.`;
+    const aside = (offset > 0 || hasExtras)
+      ? ' This comparison is the loan before offset and extra repayments.'
+      : '';
+    const ioAside = ioMonths > 0 ? ' Both times include the interest-only period.' : '';
     freqNote.hidden = false;
     freqNote.innerHTML =
-      `<strong>Heads up — ${label}ly repayments don't automatically shorten your loan.</strong> ` +
-      `Many lenders simply divide your monthly payment by ${lenderDiv}, ` +
-      `which means a ${label}ly payment of <strong>${fmt2.format(monthlyPay * 12 / (lenderDiv * 12))}</strong> (their default) ` +
-      `pays exactly the same as monthly. ` +
-      `To genuinely save interest, pay the true ${label}ly amortising amount of ` +
-      `<strong>${fmt2.format(shown)}</strong> shown above (≈ monthly × 12 ÷ ${realWeeks}).`;
+      `<strong>${lnFreq === 'fortnightly' ? 'Half' : 'A quarter of'} the monthly repayment, every ${label}, is an extra payment.</strong> ` +
+      `Lenders often debit <strong>${fmt2.format(cmp.lenderPay)}</strong> (your ${split}). ` +
+      `There are ${cmp.ppy} ${label}s in a year, so that is 13 monthly repayments, not 12 — it does not cost the same as paying monthly. ` +
+      `On these inputs the loan finishes in <strong>${formatMonths(cmp.accelMonths)}</strong> with <strong>${fmt.format(accelInt)}</strong> interest, ` +
+      `instead of <strong>${formatMonths(cmp.baseMonths)}</strong> and <strong>${fmt.format(baseInt)}</strong>. ` +
+      `You save <strong>${fmt.format(intSaved)}</strong> and <strong>${formatMonths(timeSaved)}</strong>.` +
+      ioAside + ' ' + trueSentence + aside;
   } else {
     freqNote.hidden = true;
   }
@@ -1313,13 +1380,22 @@ document.querySelectorAll('.cta-chip').forEach(chip => {
 /* Hero count-up animation */
 const heroAnim = { raf: 0, settle: 0, last: {} };
 function setMoneyAnimated(el, value) {
-  if (!isFinite(value)) { el.textContent = '—'; return; }
+  if (!isFinite(value)) {
+    el.textContent = '—';
+    el.dataset.result = '—';
+    return;
+  }
+  const formatted = fmt2.format(value);
+  // Commit the result immediately. The count-up paints on the next frame,
+  // so anything that reads textContent now (the pinned bar) would otherwise
+  // keep the previous figure.
+  el.dataset.result = formatted;
   const from = heroAnim.last[el.id];
   heroAnim.last[el.id] = value;
   // Skip the animation for first paint, tiny deltas, or hidden tabs
   // (rAF is throttled in background tabs and the value would stall mid-count).
   if (from == null || Math.abs(value - from) < 0.005 || document.hidden) {
-    el.textContent = fmt2.format(value);
+    el.textContent = formatted;
     return;
   }
   cancelAnimationFrame(heroAnim.raf);
@@ -1333,7 +1409,7 @@ function setMoneyAnimated(el, value) {
   };
   heroAnim.raf = requestAnimationFrame(tick);
   // Guarantee the exact final value lands even if rAF is throttled
-  heroAnim.settle = setTimeout(() => { el.textContent = fmt2.format(value); }, dur + 80);
+  heroAnim.settle = setTimeout(() => { el.textContent = formatted; }, dur + 80);
 }
 
 /* Mobile mini-bar — mirrors the active panel's primary result while it's off-screen */
@@ -1349,7 +1425,11 @@ function updateMiniBar() {
   const label = miniCard.querySelector('.label');
   const value = miniCard.querySelector('.value');
   document.getElementById('mini-label').textContent = label ? label.textContent.trim() : '';
-  document.getElementById('mini-value').textContent = value ? value.textContent.trim() : '';
+  // dataset.result is the figure just calculated. textContent can still be
+  // the previous repayment while the hero count-up is in flight.
+  document.getElementById('mini-value').textContent = value
+    ? (value.dataset.result || value.textContent.trim())
+    : '';
   refreshMiniBarVisibility();
 }
 function refreshMiniBarVisibility() {

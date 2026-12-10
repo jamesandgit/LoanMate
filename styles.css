@@ -87,6 +87,9 @@
 
 * { box-sizing: border-box; }
 
+/* Author display rules (grid, flex) must not override the hidden attribute. */
+[hidden] { display: none !important; }
+
 html, body {
   margin: 0;
   padding: 0;
@@ -935,6 +938,18 @@ table.schedule th {
   letter-spacing: 0.04em;
   z-index: 1;
 }
+/* 390px-wide screens were clipping the Balance column. Tighten the
+   table so Period, Payment, Interest, Principal and Balance all fit;
+   the wrap still scrolls if a value is wider than that. */
+@media (max-width: 720px) {
+  table.schedule { font-size: 11px; }
+  table.schedule th,
+  table.schedule td { padding: 7px 4px; }
+  table.schedule th {
+    font-size: 9px;
+    letter-spacing: 0.02em;
+  }
+}
 table.schedule td.num,
 table.schedule th.num { text-align: right; }
 table.schedule tbody tr:last-child td { border-bottom: none; }
@@ -1093,6 +1108,27 @@ input.slider::-moz-range-thumb {
 }
 .stepper > .input-suffix,
 .stepper > input { flex: 1; min-width: 0; }
+/* The years field sits in a half-width row beside Months. A direct number
+   input was shrinking to a 17px content box (14px padding each side), so
+   "30" rendered as a clipped colon. Keep enough width and drop the native
+   spinner — the − / + buttons already change the value. */
+.stepper > input[type="number"] {
+  flex: 1 1 3.6rem;
+  min-width: 3.6rem;
+  padding-left: 6px;
+  padding-right: 6px;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.stepper > input[type="number"]::-webkit-outer-spin-button,
+.stepper > input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+#ln-term-wrap .field-row {
+  grid-template-columns: minmax(0, 1.45fr) minmax(4.5rem, 0.8fr);
+}
 .step-btn {
   flex: 0 0 44px;
   width: 44px;

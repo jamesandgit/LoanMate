@@ -46,7 +46,7 @@ document.querySelectorAll('.tab').forEach(t =>
 const SHARE = (() => {
   const FIELDS = [
     'ln-amount','ln-rate','ln-rate2','ln-term','ln-term-months','ln-payment','ln-extra',
-    'ln-offset','ln-io-years','ln-io-months','ln-start','ln-prop-value','ln-prop-growth',
+    'ln-offset','ln-io-years','ln-io-months','ln-start','ln-prop-value',
     'ln-charge','ln-days',
     'sd-price','sd-state',
     'bp-income','bp-expenses','bp-debts','bp-deps','bp-rate','bp-term','bp-term-months',
@@ -65,7 +65,7 @@ const SHARE = (() => {
     'po-extra': 'ln-extra', 'rep-extra': 'ln-extra', 'bd-extra': 'ln-extra',
     'po-charge': 'ln-charge', 'po-days': 'ln-days',
     'el-start': 'ln-start', 'el-io-years': 'ln-io-years', 'el-io-months': 'ln-io-months',
-    'el-prop-value': 'ln-prop-value', 'el-prop-growth': 'ln-prop-growth',
+    'el-prop-value': 'ln-prop-value',
     'el-offset-end': 'ln-offset-end',
     'elExtras': 'lnExtras', 'elRates': 'lnRates',
     'elFreq': 'lnFreq', 'poFreq': 'lnFreq', 'repFreq': 'lnFreq',
@@ -508,7 +508,6 @@ function calcLoan() {
   const ioM = +document.getElementById('ln-io-months').value || 0;
   const ioMonths = Math.min(ioY * 12 + ioM, termMonths - 1);
   const propVal = num('ln-prop-value');
-  const propGr  = (+document.getElementById('ln-prop-growth').value || 0) / 100;
   const startStr = document.getElementById('ln-start').value;
   if (amount <= 0 || rate <= 0) return;
 
@@ -930,7 +929,7 @@ function renderSchedule(sim) {
 }
 
 ['ln-amount', 'ln-rate', 'ln-rate2', 'ln-term', 'ln-term-months', 'ln-payment', 'ln-extra',
- 'ln-offset', 'ln-io-years', 'ln-io-months', 'ln-start', 'ln-prop-value', 'ln-prop-growth']
+ 'ln-offset', 'ln-io-years', 'ln-io-months', 'ln-start', 'ln-prop-value']
   .forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('input', calcLoan);
@@ -941,122 +940,348 @@ document.getElementById('ln-compare-section').addEventListener('toggle', calcLoa
   document.getElementById(id).addEventListener('input', calcVerifier));
 
 /* ============================================================
-   STAMP DUTY (AU states)
-   Simplified scales — verify with state revenue offices.
+   STAMP DUTY (Australian states and territories)
+   Residential transfer duty. Foreign-purchaser surcharges,
+   off-the-plan concessions and pensioner reductions are not included.
+   Each scale is cited beside its table. Figures are rounded to the
+   nearest dollar when displayed.
    ============================================================ */
-function tieredDuty(price, tiers) {
-  for (const t of tiers) {
-    if (price <= t.upTo) {
-      return t.base + ((price - t.threshold) * t.ratePer100) / 100;
-    }
-  }
-  const last = tiers[tiers.length - 1];
-  return last.base + ((price - last.threshold) * last.ratePer100) / 100;
+
+// "for every $100 or part of $100". Round to the cent first so an exact
+// hundred is not bumped up by floating-point error.
+function partsOf100(excess) {
+  if (excess <= 0) return 0;
+  return Math.ceil(Math.round(excess * 100) / 10000);
 }
 
-const STAMP_DUTY = {
-  NSW: (p) => tieredDuty(p, [
-    { upTo: 17000,    threshold: 0,       base: 0,     ratePer100: 1.25 },
-    { upTo: 36000,    threshold: 17000,   base: 212,   ratePer100: 1.50 },
-    { upTo: 97000,    threshold: 36000,   base: 497,   ratePer100: 1.75 },
-    { upTo: 364000,   threshold: 97000,   base: 1564,  ratePer100: 3.50 },
-    { upTo: 1212000,  threshold: 364000,  base: 10909, ratePer100: 4.50 },
-    { upTo: 3636000,  threshold: 1212000, base: 49069, ratePer100: 5.50 },
-    { upTo: Infinity, threshold: 3636000, base: 182390,ratePer100: 7.00 }
-  ]),
-  VIC: (p) => {
-    if (p <= 25000)    return p * 0.014;
-    if (p <= 130000)   return 350 + (p - 25000) * 0.024;
-    if (p <= 960000)   return 2870 + (p - 130000) * 0.06;
-    if (p <= 2000000)  return p * 0.055;
-    return 110000 + (p - 2000000) * 0.065;
-  },
-  QLD: (p) => tieredDuty(p, [
-    { upTo: 5000,     threshold: 0,       base: 0,     ratePer100: 0.00 },
-    { upTo: 75000,    threshold: 5000,    base: 0,     ratePer100: 1.50 },
-    { upTo: 540000,   threshold: 75000,   base: 1050,  ratePer100: 3.50 },
-    { upTo: 1000000,  threshold: 540000,  base: 17325, ratePer100: 4.50 },
-    { upTo: Infinity, threshold: 1000000, base: 38025, ratePer100: 5.75 }
-  ]),
-  WA: (p) => tieredDuty(p, [
-    { upTo: 120000,   threshold: 0,       base: 0,     ratePer100: 1.90 },
-    { upTo: 150000,   threshold: 120000,  base: 2280,  ratePer100: 2.85 },
-    { upTo: 360000,   threshold: 150000,  base: 3135,  ratePer100: 3.80 },
-    { upTo: 725000,   threshold: 360000,  base: 11115, ratePer100: 4.75 },
-    { upTo: Infinity, threshold: 725000,  base: 28453, ratePer100: 5.15 }
-  ]),
-  SA: (p) => tieredDuty(p, [
-    { upTo: 12000,    threshold: 0,       base: 0,     ratePer100: 1.00 },
-    { upTo: 30000,    threshold: 12000,   base: 120,   ratePer100: 2.00 },
-    { upTo: 50000,    threshold: 30000,   base: 480,   ratePer100: 3.00 },
-    { upTo: 100000,   threshold: 50000,   base: 1080,  ratePer100: 3.50 },
-    { upTo: 200000,   threshold: 100000,  base: 2830,  ratePer100: 4.00 },
-    { upTo: 250000,   threshold: 200000,  base: 6830,  ratePer100: 4.25 },
-    { upTo: 300000,   threshold: 250000,  base: 8955,  ratePer100: 4.75 },
-    { upTo: 500000,   threshold: 300000,  base: 11330, ratePer100: 5.00 },
-    { upTo: Infinity, threshold: 500000,  base: 21330, ratePer100: 5.50 }
-  ]),
-  TAS: (p) => tieredDuty(p, [
-    { upTo: 3000,     threshold: 0,       base: 50,    ratePer100: 0.00 },
-    { upTo: 25000,    threshold: 3000,    base: 50,    ratePer100: 1.75 },
-    { upTo: 75000,    threshold: 25000,   base: 435,   ratePer100: 2.25 },
-    { upTo: 200000,   threshold: 75000,   base: 1560,  ratePer100: 3.50 },
-    { upTo: 375000,   threshold: 200000,  base: 5935,  ratePer100: 4.00 },
-    { upTo: 725000,   threshold: 375000,  base: 12935, ratePer100: 4.25 },
-    { upTo: Infinity, threshold: 725000,  base: 27810, ratePer100: 4.50 }
-  ]),
-  ACT: (p) => tieredDuty(p, [
-    { upTo: 260000,   threshold: 0,       base: 0,     ratePer100: 0.49 },
-    { upTo: 300000,   threshold: 260000,  base: 1274,  ratePer100: 2.20 },
-    { upTo: 500000,   threshold: 300000,  base: 2154,  ratePer100: 3.40 },
-    { upTo: 750000,   threshold: 500000,  base: 8954,  ratePer100: 4.32 },
-    { upTo: 1000000,  threshold: 750000,  base: 19754, ratePer100: 5.90 },
-    { upTo: 1455000,  threshold: 1000000, base: 34504, ratePer100: 6.40 },
-    { upTo: Infinity, threshold: 1455000, base: 63624, ratePer100: 4.54 }
-  ]),
-  NT: (p) => {
-    if (p <= 525000) {
-      const v = p / 1000;
-      return (0.06571441 * v * v) + 15 * v;
-    }
-    if (p <= 3000000) return p * 0.0495;
-    if (p <= 5000000) return p * 0.0575;
-    return p * 0.0595;
-  }
-};
+// NSW general transfer duty and residential premium duty, 2026/27
+// (contract date 1 July 2026 – 30 June 2027). Owner-occupier and investor
+// residential purchases use this same scale. Worked examples on the Revenue
+// NSW page use a continuous rate, not a round-up to the next $100.
+// https://www.revenue.nsw.gov.au/taxes-duties-levies-royalties/transfer-duty/understanding-transfer-duty/calculate-transfer-duty
+// (updated 6 October 2026). Premium threshold $3,870,000:
+// https://www.revenue.nsw.gov.au/property-professionals-resource-centre/guides-rulings-cpns/topics/contracts-for-sale-of-land-and-transfers/premium-property-duty
+// (updated 12 November 2026).
+function nswDuty(p) {
+  if (p <= 18000) return Math.max(20, p * 0.0125);
+  if (p <= 38000) return 225 + (p - 18000) * 0.015;
+  if (p <= 103000) return 525 + (p - 38000) * 0.0175;
+  if (p <= 387000) return 1662 + (p - 103000) * 0.035;
+  if (p <= 1290000) return 11602 + (p - 387000) * 0.045;
+  if (p <= 3870000) return 52237 + (p - 1290000) * 0.055;
+  return 194137 + (p - 3870000) * 0.07;
+}
 
-// First-home-buyer concessions (simplified)
-function applyFhbConcession(state, price, duty) {
+// First Home Buyers Assistance Scheme for a home: no duty at or under
+// $800,000; a concession below $1,000,000. Duties Act 1997 (NSW) s 78A:
+// duty = N − (1,000,000 − V) / 200,000 × D, where D is ordinary duty at $800,000.
+// https://www.nsw.gov.au/housing-and-construction/buying-and-selling-property/home-buying-assistance/first-home-buyers-assistance-scheme
+function nswFhb(p) {
+  if (p <= 800000) return 0;
+  if (p >= 1000000) return nswDuty(p);
+  const normal = nswDuty(p);
+  const atCap = nswDuty(800000);
+  return normal - ((1000000 - p) / 200000) * atCap;
+}
+
+// Victoria general (non-principal place of residence) rates, contracts on or
+// after 1 July 2021. An investment property or holiday home uses this scale
+// at every price.
+// https://www.sro.vic.gov.au/about-us/rates-and-statistics/current-rates/land-transfer-duty-non-principal-place-residence-current-rates
+// (updated 29 September 2026).
+function vicGeneral(p) {
+  if (p <= 25000) return p * 0.014;
+  if (p <= 130000) return 350 + (p - 25000) * 0.024;
+  if (p <= 960000) return 2870 + (p - 130000) * 0.06;
+  if (p <= 2000000) return p * 0.055;
+  return 110000 + (p - 2000000) * 0.065;
+}
+
+// Victoria principal place of residence rates, contracts on or after 6 May 2008.
+// The concession applies up to $550,000. Above that, the general rate applies,
+// so owner-occupier and investor duty are the same over $550,000.
+// https://www.sro.vic.gov.au/about-us/rates-and-statistics/current-rates/land-transfer-duty-principal-place-residence-current-rates
+// (updated 29 September 2026).
+function vicPpr(p) {
+  if (p > 550000) return vicGeneral(p);
+  if (p <= 25000) return p * 0.014;
+  if (p <= 130000) return 350 + (p - 25000) * 0.024;
+  if (p <= 440000) return 2870 + (p - 130000) * 0.05;
+  return 18370 + (p - 440000) * 0.06;
+}
+
+// First home buyer exemption or concession. No duty at or under $600,000.
+// From $600,000 to $750,000: duty otherwise payable × (value − 600,000) / 150,000
+// (Duties Act 2000 (Vic) s 57JA). Above $550,000 that starting duty is the general rate.
+// https://www.sro.vic.gov.au/buying-property/land-transfer-stamp-duty/concessions-exemptions-and-waivers/first-home-buyers/first-home-buyer-duty-exemption-or-concession
+// (updated 20 November 2026).
+function vicFhb(p) {
+  if (p <= 600000) return 0;
+  if (p <= 750000) return vicGeneral(p) * ((p - 600000) / 150000);
+  return vicGeneral(p);
+}
+
+// Queensland general transfer duty (investment property, and anything that
+// is not an eligible home). "Per $100 or part of $100".
+// https://qro.qld.gov.au/duties/transfer-duty/calculate/rates/
+function qldGeneral(p) {
+  if (p <= 5000) return 0;
+  if (p <= 75000) return partsOf100(p - 5000) * 1.5;
+  if (p <= 540000) return 1050 + partsOf100(p - 75000) * 3.5;
+  if (p <= 1000000) return 17325 + partsOf100(p - 540000) * 4.5;
+  return 38025 + partsOf100(p - 1000000) * 5.75;
+}
+
+// Queensland home concession (owner-occupier). The $1 per $100 rate applies
+// to the first $350,000; general marginal rates apply above that.
+// Thresholds for contracts on or after 9 June 2024. From 1 August 2026 an
+// eligible buyer must be an Australian citizen, permanent resident or
+// specified foreign retiree — that test is not modelled here.
+// https://qro.qld.gov.au/duties/transfer-duty/calculate/concession-rates/
+// https://qro.qld.gov.au/duties/transfer-duty/concessions/homes/home-concession/
+function qldHome(p) {
+  if (p <= 350000) return partsOf100(p) * 1;
+  if (p <= 540000) return 3500 + partsOf100(p - 350000) * 3.5;
+  if (p <= 1000000) return 10150 + partsOf100(p - 540000) * 4.5;
+  return 30850 + partsOf100(p - 1000000) * 5.75;
+}
+
+// Queensland first home concession: home-concession duty, minus a further
+// amount that phases out in $10,000 bands. No duty at $700,000 or under.
+// At $800,000 or more only the home concession remains.
+// https://qro.qld.gov.au/duties/transfer-duty/concessions/homes/first-home/
+function qldFhb(p) {
+  if (p <= 700000) return 0;
+  if (p >= 800000) return qldHome(p);
+  const bands = [
+    [710000, 17350], [720000, 15615], [730000, 13880], [740000, 12145],
+    [750000, 10410], [760000, 8675], [770000, 6940], [780000, 5205],
+    [790000, 3470], [800000, 1735]
+  ];
+  let deduction = 0;
+  for (const [upTo, amount] of bands) {
+    if (p < upTo) { deduction = amount; break; }
+  }
+  return Math.max(0, qldHome(p) - deduction);
+}
+
+// Western Australia general rate.
+// https://www.wa.gov.au/organisation/department-of-treasury-and-finance/transfer-duty-assessment
+// (updated 30 July 2026).
+function waGeneral(p) {
+  if (p <= 120000) return partsOf100(p) * 1.9;
+  if (p <= 150000) return 2280 + partsOf100(p - 120000) * 2.85;
+  if (p <= 360000) return 3135 + partsOf100(p - 150000) * 3.8;
+  if (p <= 725000) return 11115 + partsOf100(p - 360000) * 4.75;
+  return 28453 + partsOf100(p - 725000) * 5.15;
+}
+
+// Western Australia concessional rate for a principal place of residence
+// (or a WA business asset) when the whole property is not over $200,000.
+// Above $200,000 the general rate applies, so a typical home is the same
+// for an owner-occupier and an investor.
+function waResidential(p) {
+  if (p > 200000) return waGeneral(p);
+  if (p <= 120000) return partsOf100(p) * 1.5;
+  return 1800 + partsOf100(p - 120000) * 4.04;
+}
+
+// Western Australia first home owner rate for a home, transactions entered
+// into on or after 7 May 2026. No duty up to $600,000. From $600,001 to
+// $800,000, $16.15 per $100 or part thereof above $600,000. General rate
+// above $800,000.
+// https://www.wa.gov.au/government/publications/duties-fact-sheet-first-home-owner-rate
+// (updated 27 August 2026).
+// https://www.wa.gov.au/government/announcements/2026-27-housing-taxation-package
+function waFhb(p) {
+  if (p <= 600000) return 0;
+  if (p <= 800000) return partsOf100(p - 600000) * 16.15;
+  return waGeneral(p);
+}
+
+// South Australia general conveyance duty. The same scale applies to
+// owner-occupiers and investors. "Per $100 or part of $100".
+// https://revenuesa.sa.gov.au/stamp-duty/rate-of-stamp-duty
+function saDuty(p) {
+  if (p <= 12000) return partsOf100(p) * 1;
+  if (p <= 30000) return 120 + partsOf100(p - 12000) * 2;
+  if (p <= 50000) return 480 + partsOf100(p - 30000) * 3;
+  if (p <= 100000) return 1080 + partsOf100(p - 50000) * 3.5;
+  if (p <= 200000) return 2830 + partsOf100(p - 100000) * 4;
+  if (p <= 250000) return 6830 + partsOf100(p - 200000) * 4.25;
+  if (p <= 300000) return 8955 + partsOf100(p - 250000) * 4.75;
+  if (p <= 500000) return 11330 + partsOf100(p - 300000) * 5;
+  return 21330 + partsOf100(p - 500000) * 5.5;
+}
+
+// Tasmania general duty, in force since 21 October 2013 and still current.
+// Owner-occupier and investor use the same scale.
+// https://www.sro.tas.gov.au/property-transfer-duties/rates-of-duty
+// The 100% first-home exemption for established homes is not available for
+// settlements after 30 June 2026, so a first home buyer pays this rate too.
+// https://www.sro.tas.gov.au/property-transfer-duties/concessions-exemptions/first-home-buyers-of-established-homes-duty-relief
+function tasDuty(p) {
+  if (p <= 3000) return 50;
+  if (p <= 25000) return 50 + partsOf100(p - 3000) * 1.75;
+  if (p <= 75000) return 435 + partsOf100(p - 25000) * 2.25;
+  if (p <= 200000) return 1560 + partsOf100(p - 75000) * 3.5;
+  if (p <= 375000) return 5935 + partsOf100(p - 200000) * 4;
+  if (p <= 725000) return 12935 + partsOf100(p - 375000) * 4.25;
+  return 27810 + partsOf100(p - 725000) * 4.5;
+}
+
+// ACT non-commercial conveyance duty from 1 July 2026. Table 1 is an
+// eligible owner-occupier; table 2 is not. They differ below $1,455,000
+// and both use 4.54% of the whole value above that.
+// https://www.revenue.act.gov.au/rates-and-property-charges/conveyance-duty-stamp-duty/conveyance-duty-for-non-commercial-property
+// Taxation Administration (Amounts Payable—Duty) Determination 2026,
+// commencing 1 July 2026.
+function actOwner(p) {
+  if (p <= 260000) return partsOf100(p) * 0.28;
+  if (p <= 300000) return 728 + partsOf100(p - 260000) * 2.2;
+  if (p <= 500000) return 1608 + partsOf100(p - 300000) * 3.4;
+  if (p <= 750000) return 8408 + partsOf100(p - 500000) * 4.32;
+  if (p <= 1000000) return 19208 + partsOf100(p - 750000) * 5.9;
+  if (p <= 1455000) return 33958 + partsOf100(p - 1000000) * 6.4;
+  return p * 0.0454;
+}
+function actInvestor(p) {
+  if (p <= 200000) return partsOf100(p) * 1.2;
+  if (p <= 300000) return 2400 + partsOf100(p - 200000) * 2.2;
+  if (p <= 500000) return 4600 + partsOf100(p - 300000) * 3.4;
+  if (p <= 750000) return 11400 + partsOf100(p - 500000) * 4.32;
+  if (p <= 1000000) return 22200 + partsOf100(p - 750000) * 5.9;
+  if (p <= 1455000) return 36950 + partsOf100(p - 1000000) * 6.4;
+  return p * 0.0454;
+}
+
+// Northern Territory conveyance duty. The quadratic formula applies up to
+// $525,000 and has been unchanged since 1 July 2017. The same amount is
+// payable by an owner-occupier, an investor and a first home buyer.
+// There is no general first-home duty concession. A separate house-and-land
+// package exemption (contracts to 30 June 2027) is not applied here.
+// https://treasury.nt.gov.au/dtf/territory-revenue-office/stamp-duty/frequently-asked-questions-stamp-duty
+// https://nt.gov.au/property/home-owner-assistance/stamp-duty-exemption
+function ntDuty(p) {
+  if (p <= 525000) {
+    const v = p / 1000;
+    return (0.06571441 * v * v) + 15 * v;
+  }
+  if (p < 3000000) return p * 0.0495;
+  if (p < 5000000) return p * 0.0575;
+  return p * 0.0595;
+}
+
+const DUTY_NOTE = 'Estimate only. Foreign-purchaser surcharges are not included. Verify with your state revenue office.';
+
+function dutyFor(state, price, buyer) {
   switch (state) {
-    case 'NSW':
-      if (price <= 800000) return 0;
-      if (price <= 1000000) return duty * ((price - 800000) / 200000);
-      return duty;
-    case 'VIC':
-      if (price <= 600000) return 0;
-      if (price <= 750000) return duty * ((price - 600000) / 150000);
-      return duty;
-    case 'QLD':
-      if (price <= 700000) return 0;
-      if (price <= 800000) return duty * ((price - 700000) / 100000);
-      return duty;
-    case 'WA':
-      if (price <= 450000) return 0;
-      if (price <= 600000) return duty * ((price - 450000) / 150000);
-      return duty;
-    case 'SA':
-      if (price <= 650000) return 0;
-      return duty;
-    case 'TAS':
-      if (price <= 750000) return duty * 0.5;
-      return duty;
-    case 'ACT':
-      if (price <= 1000000) return 0;
-      return duty;
-    case 'NT':
-      return Math.max(duty - 10000, 0);
+    case 'NSW': {
+      if (buyer === 'fhb') {
+        return {
+          duty: nswFhb(price),
+          note: price <= 800000
+            ? 'First Home Buyers Assistance Scheme (2026/27): no duty on a home valued at $800,000 or under.'
+            : price < 1000000
+              ? 'First Home Buyers Assistance Scheme (2026/27): reduced duty between $800,000 and $1 million.'
+              : 'First Home Buyers Assistance Scheme (2026/27) does not apply at $1 million or more. General duty is shown.'
+        };
+      }
+      return { duty: nswDuty(price), note: 'NSW general residential duty for 2026/27. Owner-occupiers and investors pay the same scale. ' + DUTY_NOTE };
+    }
+    case 'VIC': {
+      if (buyer === 'fhb') {
+        return {
+          duty: vicFhb(price),
+          note: price <= 600000
+            ? 'Victorian first home buyer exemption: no duty on a home valued at $600,000 or under.'
+            : price <= 750000
+              ? 'Victorian first home buyer concession: duty phases in between $600,000 and $750,000.'
+              : 'The Victorian first home buyer concession stops at $750,000. General duty is shown.'
+        };
+      }
+      if (buyer === 'oo') {
+        return {
+          duty: vicPpr(price),
+          note: price <= 550000
+            ? 'Victorian principal place of residence rate, which is lower than the general rate up to $550,000.'
+            : 'Above $550,000 the principal place of residence concession does not apply, so this is the general rate.'
+        };
+      }
+      return { duty: vicGeneral(price), note: 'Victorian general rate (investment or holiday home). A home you will live in uses a lower rate up to $550,000.' };
+    }
+    case 'QLD': {
+      if (buyer === 'fhb') {
+        return {
+          duty: qldFhb(price),
+          note: price <= 700000
+            ? 'Queensland first home concession: no duty on a home valued at $700,000 or under.'
+            : price < 800000
+              ? 'Queensland first home concession: home-concession duty minus a further amount that phases out by $800,000.'
+              : 'The Queensland first home concession ends at $800,000. The owner-occupier home concession still applies.'
+        };
+      }
+      if (buyer === 'oo') {
+        return { duty: qldHome(price), note: 'Queensland home concession for an owner-occupier. An investment property pays the higher general rate.' };
+      }
+      return { duty: qldGeneral(price), note: 'Queensland general transfer duty for an investment property. A home you will live in uses the home concession.' };
+    }
+    case 'WA': {
+      if (buyer === 'fhb') {
+        return {
+          duty: waFhb(price),
+          note: price <= 600000
+            ? 'Western Australian first home owner rate (from 7 May 2026): no duty on a home valued at $600,000 or under.'
+            : price <= 800000
+              ? 'Western Australian first home owner rate (from 7 May 2026): $16.15 per $100 above $600,000, up to $800,000.'
+              : 'The Western Australian first home owner rate stops above $800,000. General duty is shown.'
+        };
+      }
+      if (buyer === 'oo') {
+        return {
+          duty: waResidential(price),
+          note: price <= 200000
+            ? 'Western Australian concessional rate for a principal place of residence valued at $200,000 or under.'
+            : 'Above $200,000 an owner-occupier pays the same general rate as an investor.'
+        };
+      }
+      return { duty: waGeneral(price), note: 'Western Australian general rate. ' + DUTY_NOTE };
+    }
+    case 'SA': {
+      const general = saDuty(price);
+      if (buyer === 'fhb') {
+        return {
+          duty: 0,
+          note: `First home buyer relief (contracts from 13 February 2025): no duty on an eligible new home, off-the-plan apartment or vacant land, at any price. An established home does not qualify and pays the general rate of ${fmt.format(Math.round(general))}.`
+        };
+      }
+      return { duty: general, note: 'South Australian general conveyance duty. Owner-occupiers and investors pay the same scale. ' + DUTY_NOTE };
+    }
+    case 'TAS': {
+      const duty = tasDuty(price);
+      if (buyer === 'fhb') {
+        return { duty, note: 'Tasmania has no first-home duty concession for settlements after 30 June 2026. This is the general rate, the same as for any other buyer.' };
+      }
+      return { duty, note: 'Tasmanian general duty (rates since 21 October 2013). Owner-occupiers and investors pay the same scale.' };
+    }
+    case 'ACT': {
+      if (buyer === 'fhb') {
+        return { duty: 0, note: 'ACT Home Buyer Concession Scheme (from 1 July 2026): no duty, with no price cap, if no buyer or their domestic partner has owned property in the last five years.' };
+      }
+      if (buyer === 'oo') {
+        return { duty: actOwner(price), note: 'ACT owner-occupier conveyance duty from 1 July 2026. A purchase that is not owner-occupied uses a higher scale below $1,455,000.' };
+      }
+      return { duty: actInvestor(price), note: 'ACT non-owner-occupier conveyance duty from 1 July 2026.' };
+    }
+    case 'NT': {
+      const duty = ntDuty(price);
+      if (buyer === 'fhb') {
+        return { duty, note: 'The Northern Territory has no general first-home duty concession, so this is the same duty as any other buyer. The house-and-land package exemption is narrower and is not applied here.' };
+      }
+      return { duty, note: 'Northern Territory conveyance duty (formula since 1 July 2017). Owner-occupiers and investors pay the same amount.' };
+    }
     default:
-      return duty;
+      return { duty: 0, note: DUTY_NOTE };
   }
 }
 
@@ -1074,18 +1299,10 @@ function calcStampDuty() {
   const state = document.getElementById('sd-state').value;
   if (price <= 0) return;
 
-  let duty = STAMP_DUTY[state](price);
-  let note = 'Estimate only — verify with your state revenue office.';
-
-  if (sdBuyer === 'fhb') {
-    const concession = applyFhbConcession(state, price, duty);
-    if (concession < duty) note = `First home buyer concession applied (${state}).`;
-    duty = concession;
-  }
-
-  document.getElementById('sd-amount').textContent = fmt.format(Math.round(duty));
-  document.getElementById('sd-rate').textContent = pct(duty / price);
-  document.getElementById('sd-note').textContent = note;
+  const result = dutyFor(state, price, sdBuyer);
+  document.getElementById('sd-amount').textContent = fmt.format(Math.round(result.duty));
+  document.getElementById('sd-rate').textContent = pct(result.duty / price);
+  document.getElementById('sd-note').textContent = result.note;
   updateMiniBar();
 }
 ['sd-price', 'sd-state'].forEach(id => document.getElementById(id).addEventListener('input', calcStampDuty));
@@ -1144,19 +1361,31 @@ function calcBorrowing() {
 }
 
 function afterTax(gross) {
-  // 2024-25 stage-3 resident rates (excl. Medicare levy — see medicareLevy)
+  // 2026–27 resident rates, excluding the Medicare levy. The rate on
+  // $18,201–$45,000 is 15% from 1 July 2026 (it was 16% in 2024–25 and 2025–26).
+  // https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents
+  // (updated 13 August 2026).
   let tax = 0;
-  if (gross > 190000)      tax = 51638 + (gross - 190000) * 0.45;
-  else if (gross > 135000) tax = 31288 + (gross - 135000) * 0.37;
-  else if (gross > 45000)  tax = 4288  + (gross - 45000)  * 0.30;
-  else if (gross > 18200)  tax = (gross - 18200) * 0.16;
+  if (gross > 190000)      tax = 51370 + (gross - 190000) * 0.45;
+  else if (gross > 135000) tax = 31020 + (gross - 135000) * 0.37;
+  else if (gross > 45000)  tax = 4020  + (gross - 45000)  * 0.30;
+  else if (gross > 18200)  tax = (gross - 18200) * 0.15;
   return gross - tax;
 }
 
 function medicareLevy(gross, household, deps) {
-  // 2% levy with low-income shade-in: levy = min(2% × income, 10% × (income − threshold)).
-  // 2024–25 thresholds: single $27,222; family $45,907 + $4,216 per dependant.
-  const threshold = household === 'couple' ? 45907 + 4216 * deps : 27222;
+  // 2% levy. Between the lower and upper thresholds the levy is 10% of the
+  // amount over the lower threshold, until that equals 2% of income.
+  // Thresholds used by the ATO withholding schedules from 1 July 2026
+  // (Taxation Administration (Withholding Schedules) Instrument 2026 and
+  // NAT 1004): single $28,011; family $47,238 + $4,338 per dependant.
+  // The ATO reduction pages publish the same amounts and still label the
+  // year 2025–26 (updated 30 June 2026):
+  // https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-for-low-income-earners
+  // https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-family-income
+  // A sole parent uses the family threshold, so dependants count for a single too.
+  const family = household === 'couple' || deps > 0;
+  const threshold = family ? 47238 + 4338 * deps : 28011;
   if (gross <= threshold) return 0;
   return Math.min(0.02 * gross, 0.10 * (gross - threshold));
 }

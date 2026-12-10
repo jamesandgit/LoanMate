@@ -205,11 +205,7 @@
           <label for="ln-prop-value">Current property value</label>
           <div class="input-prefix"><span>$</span><input id="ln-prop-value" class="money" type="text" inputmode="decimal" placeholder="e.g. 950,000"></div>
         </div>
-        <div class="field">
-          <label for="ln-prop-growth">Annual growth (%)</label>
-          <div class="input-suffix"><input id="ln-prop-growth" type="number" inputmode="decimal" value="3" step="0.1"><span>%</span></div>
-        </div>
-        <small class="hint">Unlocks LVR and equity tracking in the results.</small>
+        <small class="hint">Enter a value to show current LVR and equity. LVR is the loan balance divided by this value.</small>
       </details>
 
       <details class="opt-section" id="ln-verifier-section" style="display:none;">
@@ -457,7 +453,7 @@
       </div>
 
       <div class="field">
-        <label>Buyer type <button type="button" class="help" data-tip="First-home-buyer concessions vary widely by state. NSW: full exemption up to $800k, taper to $1m. VIC: $600k / $750k. QLD: $700k / $800k. Always confirm with your state revenue office.">?</button></label>
+        <label>Buyer type <button type="button" class="help" data-tip="Concessions differ by state. NSW: no duty to $800k. VIC: no duty to $600k, and a lower home rate to $550k. QLD: home concession, and no first-home duty to $700k. WA: no first-home duty to $600k from 7 May 2026. ACT owner-occupier rates differ from investor rates. TAS and the NT have no general first-home concession. Confirm with your state revenue office.">?</button></label>
         <div class="segmented" role="radiogroup">
           <button type="button" class="seg active" data-buyer="oo">Owner-occupier</button>
           <button type="button" class="seg" data-buyer="inv">Investor</button>
@@ -485,10 +481,10 @@
         <details class="extra-tool assumptions">
           <summary>How is this calculated?</summary>
           <ul>
-            <li>Uses each state's published tiered transfer-duty scales.</li>
-            <li>First-home-buyer mode applies concessions/exemptions with their phase-out thresholds.</li>
+            <li>Uses each state's current transfer-duty scale. Owner-occupier and investor rates differ where the state says so: Victoria up to $550,000, the Queensland home concession, Western Australia up to $200,000, and the ACT.</li>
+            <li>First-home mode applies the current concession. South Australian relief is for an eligible new home, not an established home. Tasmania's first-home exemption ended for settlements after 30 June 2026. The Northern Territory has no general first-home duty concession.</li>
             <li>Foreign-buyer surcharges and off-the-plan concessions are not included.</li>
-            <li>Scales last reviewed May 2026 — always confirm with your state revenue office.</li>
+            <li>Scales checked against revenue-office pages in December 2026. Confirm with your state revenue office.</li>
           </ul>
         </details>
       </div><!-- /.results -->
@@ -575,7 +571,7 @@
         <details class="extra-tool assumptions">
           <summary>How is this calculated?</summary>
           <ul>
-            <li>After-tax income uses ATO 2024–25 resident brackets <em>plus the 2% Medicare levy</em>, with the low-income shade-in and family thresholds for couples/dependants.</li>
+            <li>After-tax income uses ATO 2026–27 resident brackets <em>plus the 2% Medicare levy</em>, with the low-income shade-in. Family thresholds apply to couples and to singles with dependants.</li>
             <li>Living expenses are floored at a simplified <em>HEM benchmark</em> (≈ $1,750/mo single, ≈ $3,100/mo couple, + $550 per dependant, scaling with income) — lenders assess max(declared, HEM).</li>
             <li>85% of your monthly surplus is treated as available for repayments.</li>
             <li>The maximum loan is what that repayment services at the APRA-style assessment rate.</li>
@@ -654,8 +650,8 @@
     </div>
     <ul class="footer-list">
       <li>All calculations run on your device — no signup, no tracking, no lender affiliation.</li>
-      <li>Stamp duty scales and LMI premium grids last reviewed: <strong>May 2026</strong>. Verify with your state revenue office and lender.</li>
-      <li>Tax brackets use ATO 2024–25 resident rates including the Medicare levy. Borrowing power floors expenses at a simplified HEM benchmark and applies an APRA-style serviceability buffer.</li>
+      <li>Stamp duty scales last reviewed: <strong>December 2026</strong>. LMI premium grids last reviewed: <strong>May 2026</strong>. Verify with your state revenue office and lender.</li>
+      <li>Tax brackets use ATO 2026–27 resident rates including the Medicare levy. Borrowing power floors expenses at a simplified HEM benchmark and applies an APRA-style serviceability buffer.</li>
       <li>Source: <a href="app.js">app.js</a></li>
     </ul>
   </footer>

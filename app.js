@@ -436,13 +436,6 @@ function simulateScenario(opts) {
     ? opts.overridePay
     : pmt(opts.amount, opts.baseRate, (totalMonths - ioMonths) / 12, 12);
 
-  // Days in the m-th simulated month (1-indexed), anchored to the loan's
-  // calendar start — gives Actual/365 daily accrual incl. leap years.
-  const daysInMonth = (m) => {
-    const idx = opts.startYM.m - 1 + (m - 1);
-    return new Date(opts.startYM.y + Math.floor(idx / 12), (idx % 12) + 1, 0).getDate();
-  };
-
   while (balance > 0.01 && month < safetyCap) {
     month++;
 
@@ -455,8 +448,10 @@ function simulateScenario(opts) {
     }
 
     const interestBase = Math.max(balance - opts.offset, 0);
-    // Daily accrual (Actual/365), charged monthly — like a real lender
-    const interest = interestBase * (currentRate / 365) * daysInMonth(month);
+    // Same monthly rate the repayment formula uses (rate / 12), so a loan
+    // with no offset and no extras finishes on its term. A partial offset
+    // reduces the balance interest is charged on.
+    const interest = interestBase * (currentRate / 12);
     const extraThisMonth = extrasByMonth(month);
 
     if (opts.endWhenOffset && opts.offset >= balance) break;
@@ -833,14 +828,28 @@ function calcVerifier() {
 }
 
 /* ---------- Chart (hand-rolled SVG) ---------- */
+function chartAxisMax(v) {
+  const step = v >= 2000000 ? 500000 : v >= 500000 ? 100000 : v >= 100000 ? 20000 : 5000;
+  return Math.ceil(v / step) * step;
+}
+function chartMoney(v) {
+  if (v >= 1000000) {
+    const m = v / 1000000;
+    const text = Math.abs(m - Math.round(m)) < 0.05
+      ? String(Math.round(m))
+      : String(Math.round(m * 10) / 10);
+    return '$' + text + 'm';
+  }
+  if (v >= 1000) return '$' + Math.round(v / 1000) + 'k';
+  return '$' + Math.round(v);
+}
 function renderChart(sim, amount) {
   const svg = document.getElementById('ln-chart');
-  const W = 600, H = 260, padL = 50, padR = 18, padT = 12, padB = 30;
+  const W = 600, H = 260, padL = 46, padR = 18, padT = 12, padB = 30;
   const innerW = W - padL - padR, innerH = H - padT - padB;
   const rows = sim.rows;
   if (rows.length === 0) { svg.innerHTML = ''; return; }
 
-  const maxBal = amount;
   let cumP = 0, cumI = 0;
   const points = rows.map((row, i) => {
     cumP += row.principal;
@@ -849,9 +858,14 @@ function renderChart(sim, amount) {
   });
   points.unshift({ x: -1, bal: amount, cumI: 0, cumP: 0 });
 
+  // Cumulative interest often exceeds the loan amount. Scale to the
+  // highest point on any series instead of clipping at the loan balance.
+  const peak = points.reduce((m, p) => Math.max(m, p.bal, p.cumI, p.cumP), 0);
+  const maxBal = chartAxisMax(Math.max(peak, amount, 1));
+
   const xMax = rows.length;
   const xScale = x => padL + ((x + 1) / xMax) * innerW;
-  const yScale = v => padT + (1 - Math.min(v, maxBal) / maxBal) * innerH;
+  const yScale = v => padT + (1 - v / maxBal) * innerH;
 
   const buildPath = key =>
     points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xScale(p.x).toFixed(1)} ${yScale(p[key]).toFixed(1)}`).join(' ');
@@ -864,7 +878,7 @@ function renderChart(sim, amount) {
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map(t => {
     const v = maxBal * t;
     const y = yScale(v);
-    const label = '$' + Math.round(v / 1000) + 'k';
+    const label = chartMoney(v);
     return `<line class="gridline" x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}"/>` +
            `<text class="axis-label" x="${padL - 6}" y="${y + 3}" text-anchor="end">${label}</text>`;
   }).join('');

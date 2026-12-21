@@ -2,6 +2,8 @@
 
 Australian mortgage and loan calculator — installable on any device, works offline, no signup.
 
+Live app: [jamesandgit.github.io/LoanMate](https://jamesandgit.github.io/LoanMate/)
+
 ![PWA](https://img.shields.io/badge/PWA-ready-1A2B52?style=flat-square)
 ![No build step](https://img.shields.io/badge/build-none-c9a479?style=flat-square)
 ![Vanilla JS](https://img.shields.io/badge/stack-HTML%20%2B%20CSS%20%2B%20JS-47505e?style=flat-square)
@@ -89,4 +91,4 @@ There are no automated tests; verify changes in the browser.
 
 ## License
 
-TBD — choose a license before publishing publicly. Common choices: MIT (permissive), Apache-2.0 (permissive + patent grant), or no license (all rights reserved by default).
+LoanMate is [MIT licensed](LICENSE). Copyright (c) 2026 James Lee.

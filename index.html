@@ -72,85 +72,157 @@
       <div class="panel-grid">
       <div class="inputs">
 
-      <div class="field">
-        <label>Loan type</label>
-        <div class="segmented" role="radiogroup">
-          <button type="button" class="seg active" data-ltype="new">New loan</button>
-          <button type="button" class="seg" data-ltype="existing">Existing loan</button>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="ln-amount"><span id="ln-amount-label">Loan amount</span></label>
-        <div class="input-prefix"><span>$</span><input id="ln-amount" class="money" type="text" inputmode="decimal" value="800,000"></div>
-        <input type="range" class="slider" data-for="ln-amount" min="10000" max="3000000" step="5000" value="800000" aria-label="Loan amount slider">
-      </div>
-
-      <div class="field">
-        <label for="ln-rate">Interest rate (% p.a.)</label>
-        <div class="stepper">
-          <button type="button" class="step-btn" data-for="ln-rate" data-step="-0.05" aria-label="Decrease rate">−</button>
-          <div class="input-suffix"><input id="ln-rate" type="number" inputmode="decimal" value="6.5" min="0" max="15" step="0.01"><span>%</span></div>
-          <button type="button" class="step-btn" data-for="ln-rate" data-step="0.05" aria-label="Increase rate">+</button>
-        </div>
-        <input type="range" class="slider" data-for="ln-rate" min="1" max="12" step="0.05" value="6.5" aria-label="Interest rate slider">
-      </div>
-
-      <div id="ln-term-wrap">
-        <div class="field-row">
+      <details class="input-card" id="ln-type-card">
+        <summary>
+          <span class="input-card-label">Loan type</span>
+          <span class="input-card-value" id="ln-type-card-value">New loan</span>
+        </summary>
+        <div class="input-card-body">
           <div class="field">
-            <label for="ln-term">Loan term — years</label>
-            <div class="stepper">
-              <button type="button" class="step-btn" data-for="ln-term" data-step="-1" aria-label="Decrease term">−</button>
-              <input id="ln-term" type="number" inputmode="numeric" value="30" min="1" max="40" step="1">
-              <button type="button" class="step-btn" data-for="ln-term" data-step="1" aria-label="Increase term">+</button>
+            <label>Loan type</label>
+            <div class="segmented" role="radiogroup">
+              <button type="button" class="seg active" data-ltype="new">New loan</button>
+              <button type="button" class="seg" data-ltype="existing">Existing loan</button>
             </div>
           </div>
+        </div>
+      </details>
+
+      <details class="input-card" id="ln-amount-card">
+        <summary>
+          <span class="input-card-label" id="ln-amount-card-label">Loan amount</span>
+          <span class="input-card-value" id="ln-amount-card-value">$800,000</span>
+        </summary>
+        <div class="input-card-body">
           <div class="field">
-            <label for="ln-term-months">Months</label>
-            <input id="ln-term-months" type="number" inputmode="numeric" value="0" min="0" max="11" step="1">
+            <label for="ln-amount"><span id="ln-amount-label">Loan amount</span></label>
+            <div class="input-prefix"><span>$</span><input id="ln-amount" class="money" type="text" inputmode="decimal" value="800,000"></div>
+            <input type="range" class="slider" data-for="ln-amount" min="10000" max="3000000" step="5000" value="800000" aria-label="Loan amount slider">
           </div>
         </div>
-        <input type="range" class="slider slider-solo" data-for="ln-term" min="1" max="40" step="1" value="30" aria-label="Loan term slider">
-      </div>
+      </details>
 
-      <div class="field">
-        <label for="ln-payment"><span id="ln-payment-label">Repayment override</span> <small id="ln-pay-label" hidden>/ month</small> <button type="button" class="help" data-tip="New loan: leave blank to auto-calculate the contractual repayment. Existing loan: enter what you actually pay each period, from your statement.">?</button></label>
-        <div class="input-prefix"><span>$</span><input id="ln-payment" class="money" type="text" inputmode="decimal" placeholder="Auto-calculated"></div>
-        <small class="field-error" id="ln-payment-error" hidden></small>
-      </div>
-
-      <div class="field" id="ln-freq-wrap" style="display:none;">
-        <label>Repayment frequency</label>
-        <div class="segmented" role="radiogroup">
-          <button type="button" class="seg active" data-lfreq="monthly">Monthly</button>
-          <button type="button" class="seg" data-lfreq="fortnightly">Fortnightly</button>
-          <button type="button" class="seg" data-lfreq="weekly">Weekly</button>
+      <details class="input-card" id="ln-rate-card">
+        <summary>
+          <span class="input-card-label">Interest rate</span>
+          <span class="input-card-value" id="ln-rate-card-value">6.50%</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="ln-rate">Interest rate (% p.a.)</label>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-for="ln-rate" data-step="-0.05" aria-label="Decrease rate">−</button>
+              <div class="input-suffix"><input id="ln-rate" type="number" inputmode="decimal" value="6.5" min="0" max="15" step="0.01"><span>%</span></div>
+              <button type="button" class="step-btn" data-for="ln-rate" data-step="0.05" aria-label="Increase rate">+</button>
+            </div>
+            <input type="range" class="slider" data-for="ln-rate" min="1" max="12" step="0.05" value="6.5" aria-label="Interest rate slider">
+          </div>
         </div>
-      </div>
+      </details>
 
-      <div class="field" id="ln-ptype-wrap">
-        <label>Repayment type <button type="button" class="help" data-tip="Principal & Interest pays the loan down. Interest-only covers just the interest — repayments are lower but the balance never reduces during the IO period.">?</button></label>
-        <div class="segmented" role="radiogroup">
-          <button type="button" class="seg active" data-lptype="pi">Principal &amp; Interest</button>
-          <button type="button" class="seg" data-lptype="io">Interest only</button>
+      <details class="input-card" id="ln-term-card">
+        <summary>
+          <span class="input-card-label">Loan term</span>
+          <span class="input-card-value" id="ln-term-card-value">30 years</span>
+        </summary>
+        <div class="input-card-body">
+          <div id="ln-term-wrap">
+            <div class="field-row">
+              <div class="field">
+                <label for="ln-term">Loan term — years</label>
+                <div class="stepper">
+                  <button type="button" class="step-btn" data-for="ln-term" data-step="-1" aria-label="Decrease term">−</button>
+                  <input id="ln-term" type="number" inputmode="numeric" value="30" min="1" max="40" step="1">
+                  <button type="button" class="step-btn" data-for="ln-term" data-step="1" aria-label="Increase term">+</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="ln-term-months">Months</label>
+                <input id="ln-term-months" type="number" inputmode="numeric" value="0" min="0" max="11" step="1">
+              </div>
+            </div>
+            <input type="range" class="slider slider-solo" data-for="ln-term" min="1" max="40" step="1" value="30" aria-label="Loan term slider">
+          </div>
         </div>
-      </div>
+      </details>
 
-      <div class="field" id="ln-start-wrap">
-        <label for="ln-start">Loan start date <span class="optional-tag">(optional, unlocks "Where you are now")</span></label>
-        <input id="ln-start" type="month" value="">
-      </div>
+      <details class="input-card" id="ln-payment-card">
+        <summary>
+          <span class="input-card-label" id="ln-payment-card-label">Repayment override</span>
+          <span class="input-card-value" id="ln-payment-card-value">Auto-calculated</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="ln-payment"><span id="ln-payment-label">Repayment override</span> <small id="ln-pay-label" hidden>/ month</small> <button type="button" class="help" data-tip="New loan: leave blank to auto-calculate the contractual repayment. Existing loan: enter what you actually pay each period, from your statement.">?</button></label>
+            <div class="input-prefix"><span>$</span><input id="ln-payment" class="money" type="text" inputmode="decimal" placeholder="Auto-calculated"></div>
+            <small class="field-error" id="ln-payment-error" hidden></small>
+          </div>
+        </div>
+      </details>
 
-      <div class="field">
-        <label for="ln-extra">Extra repayment per period (optional) <button type="button" class="help" data-tip="A steady amount on top of the contractual repayment each period. For one-off lump sums or extras starting later, use the Extra repayments section below.">?</button></label>
-        <div class="input-prefix"><span>$</span><input id="ln-extra" class="money" type="text" inputmode="decimal" value="" placeholder="0"></div>
-      </div>
+      <details class="input-card" id="ln-freq-card" style="display:none;">
+        <summary>
+          <span class="input-card-label">Repayment frequency</span>
+          <span class="input-card-value" id="ln-freq-card-value">Monthly</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field" id="ln-freq-wrap">
+            <label>Repayment frequency</label>
+            <div class="segmented" role="radiogroup">
+              <button type="button" class="seg active" data-lfreq="monthly">Monthly</button>
+              <button type="button" class="seg" data-lfreq="fortnightly">Fortnightly</button>
+              <button type="button" class="seg" data-lfreq="weekly">Weekly</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="input-card" id="ln-ptype-card">
+        <summary>
+          <span class="input-card-label">Repayment type</span>
+          <span class="input-card-value" id="ln-ptype-card-value">Principal &amp; Interest</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field" id="ln-ptype-wrap">
+            <label>Repayment type <button type="button" class="help" data-tip="Principal & Interest pays the loan down. Interest-only covers just the interest — repayments are lower but the balance never reduces during the IO period.">?</button></label>
+            <div class="segmented" role="radiogroup">
+              <button type="button" class="seg active" data-lptype="pi">Principal &amp; Interest</button>
+              <button type="button" class="seg" data-lptype="io">Interest only</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="input-card" id="ln-start-card">
+        <summary>
+          <span class="input-card-label">Loan start date</span>
+          <span class="input-card-value" id="ln-start-card-value">Optional</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field" id="ln-start-wrap">
+            <label for="ln-start">Loan start date <span class="optional-tag">(optional, unlocks "Where you are now")</span></label>
+            <input id="ln-start" type="month" value="">
+          </div>
+        </div>
+      </details>
+
+      <details class="input-card" id="ln-extra-card">
+        <summary>
+          <span class="input-card-label">Extra repayment</span>
+          <span class="input-card-value" id="ln-extra-card-value">None</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="ln-extra">Extra repayment per period (optional) <button type="button" class="help" data-tip="A steady amount on top of the contractual repayment each period. For one-off lump sums or extras starting later, use the Extra repayments section below.">?</button></label>
+            <div class="input-prefix"><span>$</span><input id="ln-extra" class="money" type="text" inputmode="decimal" value="" placeholder="0"></div>
+          </div>
+        </div>
+      </details>
 
       <!-- ================ OPTIONAL SECTIONS ================ -->
 
-      <details class="opt-section" id="ln-offset-section">
-        <summary>Offset account <span class="count" id="ln-offset-summary" hidden></span></summary>
+      <details class="opt-section input-card" id="ln-offset-section">
+        <summary>Offset account <span class="input-card-value" id="ln-offset-card-value">None</span> <span class="count" id="ln-offset-summary" hidden></span></summary>
         <div class="field" style="margin-top:12px;">
           <label for="ln-offset">Current balance</label>
           <div class="input-prefix"><span>$</span><input id="ln-offset" class="money" type="text" inputmode="decimal" value="" placeholder="0"></div>
@@ -161,8 +233,8 @@
         </label>
       </details>
 
-      <details class="opt-section" id="ln-compare-section">
-        <summary>Compare another rate <span class="count" id="ln-compare-pill" hidden>ON</span></summary>
+      <details class="opt-section input-card" id="ln-compare-section">
+        <summary>Compare another rate <span class="input-card-value" id="ln-compare-card-value">Off</span> <span class="count" id="ln-compare-pill" hidden>ON</span></summary>
         <div class="field" style="margin-top:12px;">
           <label for="ln-rate2">Compare rate (% p.a.) <button type="button" class="help" data-tip="Bank A vs Bank B: everything else stays the same — only the rate flips. Rate-change events are excluded from the comparison so it stays a pure rate-vs-rate test.">?</button></label>
           <div class="input-suffix"><input id="ln-rate2" type="number" inputmode="decimal" placeholder="e.g. 6.25" min="0" step="0.01"><span>%</span></div>
@@ -170,22 +242,22 @@
         <small class="hint">A small rate difference can mean thousands over the life of the loan.</small>
       </details>
 
-      <details class="opt-section">
-        <summary>Extra repayments — dated <span class="count" id="ln-extras-count" hidden></span></summary>
+      <details class="opt-section input-card">
+        <summary>Extra repayments — dated <span class="input-card-value" id="ln-extras-card-value">None</span> <span class="count" id="ln-extras-count" hidden></span></summary>
         <div class="event-list" id="ln-extras-list"></div>
         <button type="button" class="add-event" data-action="add-extra">+ Add extra repayment</button>
         <small class="hint">One-off lump sums or recurring contributions starting from a chosen month — a tax refund, a pay rise, an annual bonus.</small>
       </details>
 
-      <details class="opt-section">
-        <summary>Rate changes <span class="count" id="ln-rates-count" hidden></span></summary>
+      <details class="opt-section input-card">
+        <summary>Rate changes <span class="input-card-value" id="ln-rates-card-value">None</span> <span class="count" id="ln-rates-count" hidden></span></summary>
         <div class="event-list" id="ln-rates-list"></div>
         <button type="button" class="add-event" data-action="add-rate">+ Add rate change</button>
         <small class="hint">Stress-test the loan against rate hikes or cuts. Each change applies from its date; the contractual repayment re-amortises unless you've entered your own repayment.</small>
       </details>
 
-      <details class="opt-section">
-        <summary>Interest-only period</summary>
+      <details class="opt-section input-card" id="ln-io-section">
+        <summary>Interest-only period <span class="input-card-value" id="ln-io-card-value">None</span></summary>
         <div class="field-row" style="margin-top:12px;">
           <div class="field">
             <label for="ln-io-years">Years</label>
@@ -199,8 +271,8 @@
         <small class="hint">From the start of the loan. After IO ends, the payment recalculates to amortise over the remaining term.</small>
       </details>
 
-      <details class="opt-section">
-        <summary>Property tracking <span class="count" id="ln-prop-summary" hidden></span></summary>
+      <details class="opt-section input-card" id="ln-prop-section">
+        <summary>Property tracking <span class="input-card-value" id="ln-prop-card-value">None</span> <span class="count" id="ln-prop-summary" hidden></span></summary>
         <div class="field" style="margin-top:12px;">
           <label for="ln-prop-value">Current property value</label>
           <div class="input-prefix"><span>$</span><input id="ln-prop-value" class="money" type="text" inputmode="decimal" placeholder="e.g. 950,000"></div>
@@ -208,8 +280,8 @@
         <small class="hint">Enter a value to show current LVR and equity. LVR is the loan balance divided by this value.</small>
       </details>
 
-      <details class="opt-section" id="ln-verifier-section" style="display:none;">
-        <summary>Verify a lender interest charge</summary>
+      <details class="opt-section input-card" id="ln-verifier-section" style="display:none;">
+        <summary>Verify a lender interest charge <span class="input-card-value" id="ln-verifier-card-value">Optional</span></summary>
         <div class="field" style="margin-top:12px;">
           <label for="ln-charge">Interest charged this period <button type="button" class="help" data-tip="The interest line on your bank statement. We back-solve what your effective offset must have been: useful for spotting mid-month offset transfers or auditing the bank.">?</button></label>
           <div class="input-prefix"><span>$</span><input id="ln-charge" class="money" type="text" inputmode="decimal" value="2,800.80"></div>
@@ -432,34 +504,58 @@
       <div class="panel-grid">
       <div class="inputs">
 
-      <div class="field">
-        <label for="sd-price">Property price</label>
-        <div class="input-prefix"><span>$</span><input id="sd-price" class="money" type="text" inputmode="decimal" value="750,000"></div>
-        <input type="range" class="slider" data-for="sd-price" min="100000" max="3000000" step="10000" value="750000" aria-label="Property price slider">
-      </div>
-
-      <div class="field">
-        <label for="sd-state">State / Territory</label>
-        <select id="sd-state">
-          <option value="NSW">New South Wales</option>
-          <option value="VIC">Victoria</option>
-          <option value="QLD">Queensland</option>
-          <option value="WA">Western Australia</option>
-          <option value="SA">South Australia</option>
-          <option value="TAS">Tasmania</option>
-          <option value="ACT">Australian Capital Territory</option>
-          <option value="NT">Northern Territory</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>Buyer type <button type="button" class="help" data-tip="Concessions differ by state. NSW: no duty to $800k. VIC: no duty to $600k, and a lower home rate to $550k. QLD: home concession, and no first-home duty to $700k. WA: no first-home duty to $600k from 7 May 2026. ACT owner-occupier rates differ from investor rates. TAS and the NT have no general first-home concession. Confirm with your state revenue office.">?</button></label>
-        <div class="segmented" role="radiogroup">
-          <button type="button" class="seg active" data-buyer="oo">Owner-occupier</button>
-          <button type="button" class="seg" data-buyer="inv">Investor</button>
-          <button type="button" class="seg" data-buyer="fhb">First home buyer</button>
+      <details class="input-card" id="sd-price-card">
+        <summary>
+          <span class="input-card-label">Property price</span>
+          <span class="input-card-value" id="sd-price-card-value">$750,000</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="sd-price">Property price</label>
+            <div class="input-prefix"><span>$</span><input id="sd-price" class="money" type="text" inputmode="decimal" value="750,000"></div>
+            <input type="range" class="slider" data-for="sd-price" min="100000" max="3000000" step="10000" value="750000" aria-label="Property price slider">
+          </div>
         </div>
-      </div>
+      </details>
+
+      <details class="input-card" id="sd-state-card">
+        <summary>
+          <span class="input-card-label">State / Territory</span>
+          <span class="input-card-value" id="sd-state-card-value">NSW</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="sd-state">State / Territory</label>
+            <select id="sd-state">
+              <option value="NSW">New South Wales</option>
+              <option value="VIC">Victoria</option>
+              <option value="QLD">Queensland</option>
+              <option value="WA">Western Australia</option>
+              <option value="SA">South Australia</option>
+              <option value="TAS">Tasmania</option>
+              <option value="ACT">Australian Capital Territory</option>
+              <option value="NT">Northern Territory</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <details class="input-card" id="sd-buyer-card">
+        <summary>
+          <span class="input-card-label">Buyer type</span>
+          <span class="input-card-value" id="sd-buyer-card-value">Owner-occupier</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label>Buyer type <button type="button" class="help" data-tip="Concessions differ by state. NSW: no duty to $800k. VIC: no duty to $600k, and a lower home rate to $550k. QLD: home concession, and no first-home duty to $700k. WA: no first-home duty to $600k from 7 May 2026. ACT owner-occupier rates differ from investor rates. TAS and the NT have no general first-home concession. Confirm with your state revenue office.">?</button></label>
+            <div class="segmented" role="radiogroup">
+              <button type="button" class="seg active" data-buyer="oo">Owner-occupier</button>
+              <button type="button" class="seg" data-buyer="inv">Investor</button>
+              <button type="button" class="seg" data-buyer="fhb">First home buyer</button>
+            </div>
+          </div>
+        </div>
+      </details>
 
       </div><!-- /.inputs -->
 
@@ -499,56 +595,112 @@
       <div class="panel-grid">
       <div class="inputs">
 
-      <div class="field">
-        <label for="bp-income">Annual gross income (combined)</label>
-        <div class="input-prefix"><span>$</span><input id="bp-income" class="money" type="text" inputmode="decimal" value="120,000"></div>
-        <input type="range" class="slider" data-for="bp-income" min="30000" max="600000" step="5000" value="120000" aria-label="Income slider">
-      </div>
-
-      <div class="field">
-        <label>Household <button type="button" class="help" data-tip="Affects the Medicare-levy family threshold and the HEM living-expense benchmark lenders assess you against.">?</button></label>
-        <div class="segmented" role="radiogroup">
-          <button type="button" class="seg active" data-household="single">Single</button>
-          <button type="button" class="seg" data-household="couple">Couple</button>
+      <details class="input-card" id="bp-income-card">
+        <summary>
+          <span class="input-card-label">Annual income</span>
+          <span class="input-card-value" id="bp-income-card-value">$120,000</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="bp-income">Annual gross income (combined)</label>
+            <div class="input-prefix"><span>$</span><input id="bp-income" class="money" type="text" inputmode="decimal" value="120,000"></div>
+            <input type="range" class="slider" data-for="bp-income" min="30000" max="600000" step="5000" value="120000" aria-label="Income slider">
+          </div>
         </div>
-      </div>
+      </details>
 
-      <div class="field">
-        <label for="bp-expenses">Monthly living expenses</label>
-        <div class="input-prefix"><span>$</span><input id="bp-expenses" class="money" type="text" inputmode="decimal" value="3,500"></div>
-      </div>
-
-      <div class="field">
-        <label for="bp-debts">Other monthly debt repayments</label>
-        <div class="input-prefix"><span>$</span><input id="bp-debts" class="money" type="text" inputmode="decimal" value="" placeholder="0"></div>
-      </div>
-
-      <div class="field">
-        <label for="bp-deps">Number of dependants</label>
-        <input id="bp-deps" type="number" inputmode="numeric" value="0" min="0" max="10" step="1">
-      </div>
-
-      <div class="field">
-        <label for="bp-rate">Assessment rate (% p.a.) <button type="button" class="help" data-tip="APRA requires lenders to assess your serviceability at the actual rate + a 3% buffer. So if rates are 6.5%, lenders test you at 9.5%.">?</button></label>
-        <div class="stepper">
-          <button type="button" class="step-btn" data-for="bp-rate" data-step="-0.05" aria-label="Decrease rate">−</button>
-          <div class="input-suffix"><input id="bp-rate" type="number" inputmode="decimal" value="9.47" min="0" max="18" step="0.01"><span>%</span></div>
-          <button type="button" class="step-btn" data-for="bp-rate" data-step="0.05" aria-label="Increase rate">+</button>
+      <details class="input-card" id="bp-household-card">
+        <summary>
+          <span class="input-card-label">Household</span>
+          <span class="input-card-value" id="bp-household-card-value">Single</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label>Household <button type="button" class="help" data-tip="Affects the Medicare-levy family threshold and the HEM living-expense benchmark lenders assess you against.">?</button></label>
+            <div class="segmented" role="radiogroup">
+              <button type="button" class="seg active" data-household="single">Single</button>
+              <button type="button" class="seg" data-household="couple">Couple</button>
+            </div>
+          </div>
         </div>
-        <input type="range" class="slider" data-for="bp-rate" min="3" max="15" step="0.05" value="9.47" aria-label="Assessment rate slider">
-        <small class="hint">APRA-style buffer: typical rate + 3%.</small>
-      </div>
+      </details>
 
-      <div class="field-row">
-        <div class="field">
-          <label for="bp-term">Loan term — years</label>
-          <input id="bp-term" type="number" inputmode="numeric" value="30" min="0" max="40" step="1">
+      <details class="input-card" id="bp-expenses-card">
+        <summary>
+          <span class="input-card-label">Living expenses</span>
+          <span class="input-card-value" id="bp-expenses-card-value">$3,500</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="bp-expenses">Monthly living expenses</label>
+            <div class="input-prefix"><span>$</span><input id="bp-expenses" class="money" type="text" inputmode="decimal" value="3,500"></div>
+          </div>
         </div>
-        <div class="field">
-          <label for="bp-term-months">Months</label>
-          <input id="bp-term-months" type="number" inputmode="numeric" value="0" min="0" max="11" step="1">
+      </details>
+
+      <details class="input-card" id="bp-debts-card">
+        <summary>
+          <span class="input-card-label">Other debts</span>
+          <span class="input-card-value" id="bp-debts-card-value">None</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="bp-debts">Other monthly debt repayments</label>
+            <div class="input-prefix"><span>$</span><input id="bp-debts" class="money" type="text" inputmode="decimal" value="" placeholder="0"></div>
+          </div>
         </div>
-      </div>
+      </details>
+
+      <details class="input-card" id="bp-deps-card">
+        <summary>
+          <span class="input-card-label">Dependants</span>
+          <span class="input-card-value" id="bp-deps-card-value">0</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="bp-deps">Number of dependants</label>
+            <input id="bp-deps" type="number" inputmode="numeric" value="0" min="0" max="10" step="1">
+          </div>
+        </div>
+      </details>
+
+      <details class="input-card" id="bp-rate-card">
+        <summary>
+          <span class="input-card-label">Assessment rate</span>
+          <span class="input-card-value" id="bp-rate-card-value">9.47%</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="bp-rate">Assessment rate (% p.a.) <button type="button" class="help" data-tip="APRA requires lenders to assess your serviceability at the actual rate + a 3% buffer. So if rates are 6.5%, lenders test you at 9.5%.">?</button></label>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-for="bp-rate" data-step="-0.05" aria-label="Decrease rate">−</button>
+              <div class="input-suffix"><input id="bp-rate" type="number" inputmode="decimal" value="9.47" min="0" max="18" step="0.01"><span>%</span></div>
+              <button type="button" class="step-btn" data-for="bp-rate" data-step="0.05" aria-label="Increase rate">+</button>
+            </div>
+            <input type="range" class="slider" data-for="bp-rate" min="3" max="15" step="0.05" value="9.47" aria-label="Assessment rate slider">
+            <small class="hint">APRA-style buffer: typical rate + 3%.</small>
+          </div>
+        </div>
+      </details>
+
+      <details class="input-card" id="bp-term-card">
+        <summary>
+          <span class="input-card-label">Loan term</span>
+          <span class="input-card-value" id="bp-term-card-value">30 years</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field-row">
+            <div class="field">
+              <label for="bp-term">Loan term — years</label>
+              <input id="bp-term" type="number" inputmode="numeric" value="30" min="0" max="40" step="1">
+            </div>
+            <div class="field">
+              <label for="bp-term-months">Months</label>
+              <input id="bp-term-months" type="number" inputmode="numeric" value="0" min="0" max="11" step="1">
+            </div>
+          </div>
+        </div>
+      </details>
 
       </div><!-- /.inputs -->
 
@@ -589,17 +741,33 @@
       <div class="panel-grid">
       <div class="inputs">
 
-      <div class="field">
-        <label for="lmi-price">Property value</label>
-        <div class="input-prefix"><span>$</span><input id="lmi-price" class="money" type="text" inputmode="decimal" value="750,000"></div>
-        <input type="range" class="slider" data-for="lmi-price" min="100000" max="3000000" step="10000" value="750000" aria-label="Property value slider">
-      </div>
+      <details class="input-card" id="lmi-price-card">
+        <summary>
+          <span class="input-card-label">Property value</span>
+          <span class="input-card-value" id="lmi-price-card-value">$750,000</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="lmi-price">Property value</label>
+            <div class="input-prefix"><span>$</span><input id="lmi-price" class="money" type="text" inputmode="decimal" value="750,000"></div>
+            <input type="range" class="slider" data-for="lmi-price" min="100000" max="3000000" step="10000" value="750000" aria-label="Property value slider">
+          </div>
+        </div>
+      </details>
 
-      <div class="field">
-        <label for="lmi-deposit">Deposit <button type="button" class="help" data-tip="LMI typically kicks in when your deposit is under 20% (i.e. LVR > 80%). The premium rises sharply between 90% and 95% LVR — a small extra deposit can save thousands.">?</button></label>
-        <div class="input-prefix"><span>$</span><input id="lmi-deposit" class="money" type="text" inputmode="decimal" value="75,000"></div>
-        <input type="range" class="slider" data-for="lmi-deposit" min="0" max="1000000" step="5000" value="75000" aria-label="Deposit slider">
-      </div>
+      <details class="input-card" id="lmi-deposit-card">
+        <summary>
+          <span class="input-card-label">Deposit</span>
+          <span class="input-card-value" id="lmi-deposit-card-value">$75,000</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="lmi-deposit">Deposit <button type="button" class="help" data-tip="LMI typically kicks in when your deposit is under 20% (i.e. LVR > 80%). The premium rises sharply between 90% and 95% LVR — a small extra deposit can save thousands.">?</button></label>
+            <div class="input-prefix"><span>$</span><input id="lmi-deposit" class="money" type="text" inputmode="decimal" value="75,000"></div>
+            <input type="range" class="slider" data-for="lmi-deposit" min="0" max="1000000" step="5000" value="75000" aria-label="Deposit slider">
+          </div>
+        </div>
+      </details>
 
       </div><!-- /.inputs -->
 

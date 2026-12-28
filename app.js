@@ -339,16 +339,27 @@ document.querySelectorAll('#loan [data-lview]').forEach(btn => {
   });
 });
 
+function setLoanCardVisible(id, visible) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = visible ? '' : 'none';
+}
+
 function updateLoanModeUI() {
   const isNew = lnType === 'new';
   document.getElementById('ln-term-wrap').style.display   = isNew ? '' : 'none';
   document.getElementById('ln-start-wrap').style.display  = isNew ? '' : 'none';
   document.getElementById('ln-ptype-wrap').style.display  = isNew ? '' : 'none';
   document.getElementById('ln-freq-wrap').style.display   = isNew ? 'none' : '';
+  setLoanCardVisible('ln-term-card', isNew);
+  setLoanCardVisible('ln-start-card', isNew);
+  setLoanCardVisible('ln-ptype-card', isNew);
+  setLoanCardVisible('ln-freq-card', !isNew);
   document.getElementById('ln-hero-pills').style.display  = isNew ? '' : 'none';
   document.getElementById('ln-verifier-section').style.display = isNew ? 'none' : '';
   document.getElementById('ln-amount-label').textContent  = isNew ? 'Loan amount' : 'Current balance';
+  document.getElementById('ln-amount-card-label').textContent = isNew ? 'Loan amount' : 'Current balance';
   document.getElementById('ln-payment-label').textContent = isNew ? 'Repayment override' : 'Repayment amount';
+  document.getElementById('ln-payment-card-label').textContent = isNew ? 'Repayment override' : 'Repayment amount';
   document.getElementById('ln-pay-label').hidden = isNew;
   const pay = document.getElementById('ln-payment');
   pay.placeholder = isNew ? 'Auto-calculated' : 'e.g. 3,500';
@@ -356,6 +367,7 @@ function updateLoanModeUI() {
   const word = lnFreq === 'monthly' ? '/ month' : lnFreq === 'fortnightly' ? '/ fortnight' : '/ week';
   document.getElementById('ln-freq-label').textContent = isNew ? word : '';
   heroAnim.last['ln-hero'] = null;   // don't animate across mode switches
+  syncInputCards();
 }
 
 /* ---------- Event lists (dated extras + rate changes) ---------- */
@@ -1655,6 +1667,123 @@ function setMoneyAnimated(el, value) {
   heroAnim.settle = setTimeout(() => { el.textContent = formatted; }, dur + 80);
 }
 
+/* Phone layout: collapsed input cards + pinned primary result.
+   Calculation IDs stay put; this only mirrors values into card summaries
+   and moves the hero above the inputs on narrow screens. */
+const PHONE_LAYOUT = window.matchMedia('(max-width: 720px)');
+
+function moneyCard(id, emptyLabel) {
+  const el = document.getElementById(id);
+  if (!el) return emptyLabel || '—';
+  const raw = (el.value || '').trim();
+  if (!raw) return emptyLabel || '—';
+  const n = parseMoney(raw);
+  return n ? '$' + n.toLocaleString('en-AU') : (emptyLabel || '—');
+}
+function rateCard(id) {
+  const el = document.getElementById(id);
+  const n = el ? +el.value : NaN;
+  return isFinite(n) ? n.toFixed(2) + '%' : '—';
+}
+function termCard(yearsId, monthsId) {
+  const y = +(document.getElementById(yearsId) || {}).value || 0;
+  const m = +(document.getElementById(monthsId) || {}).value || 0;
+  if (y <= 0 && m <= 0) return '—';
+  const parts = [];
+  if (y > 0) parts.push(y + (y === 1 ? ' year' : ' years'));
+  if (m > 0) parts.push(m + (m === 1 ? ' month' : ' months'));
+  return parts.join(' ');
+}
+function activeSegText(scope, attr) {
+  const btn = document.querySelector(`${scope} [${attr}].active`);
+  return btn ? btn.textContent.trim() : '—';
+}
+function setCardValue(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+function syncInputCards() {
+  setCardValue('ln-type-card-value', lnType === 'existing' ? 'Existing loan' : 'New loan');
+  setCardValue('ln-amount-card-value', moneyCard('ln-amount'));
+  setCardValue('ln-rate-card-value', rateCard('ln-rate'));
+  setCardValue('ln-term-card-value', termCard('ln-term', 'ln-term-months'));
+  const payRaw = (document.getElementById('ln-payment').value || '').trim();
+  setCardValue('ln-payment-card-value', payRaw ? moneyCard('ln-payment') : (lnType === 'new' ? 'Auto-calculated' : 'Required'));
+  setCardValue('ln-freq-card-value', lnFreq.charAt(0).toUpperCase() + lnFreq.slice(1));
+  setCardValue('ln-ptype-card-value', lnPtype === 'io' ? 'Interest only' : 'Principal & Interest');
+  const start = document.getElementById('ln-start').value;
+  setCardValue('ln-start-card-value', start || 'Optional');
+  setCardValue('ln-extra-card-value', moneyCard('ln-extra', 'None'));
+  setCardValue('ln-offset-card-value', moneyCard('ln-offset', 'None'));
+  const rate2 = (document.getElementById('ln-rate2').value || '').trim();
+  setCardValue('ln-compare-card-value', rate2 ? rateCard('ln-rate2') : 'Off');
+  setCardValue('ln-extras-card-value', lnExtras.length ? lnExtras.length + (lnExtras.length === 1 ? ' extra' : ' extras') : 'None');
+  setCardValue('ln-rates-card-value', lnRates.length ? lnRates.length + (lnRates.length === 1 ? ' change' : ' changes') : 'None');
+  const ioY = +document.getElementById('ln-io-years').value || 0;
+  const ioM = +document.getElementById('ln-io-months').value || 0;
+  setCardValue('ln-io-card-value', (ioY || ioM) ? termCard('ln-io-years', 'ln-io-months') : 'None');
+  setCardValue('ln-prop-card-value', moneyCard('ln-prop-value', 'None'));
+  setCardValue('ln-verifier-card-value', moneyCard('ln-charge', 'Optional'));
+
+  setCardValue('sd-price-card-value', moneyCard('sd-price'));
+  const stateSel = document.getElementById('sd-state');
+  setCardValue('sd-state-card-value', stateSel ? stateSel.value : '—');
+  setCardValue('sd-buyer-card-value', activeSegText('#stamp', 'data-buyer'));
+
+  setCardValue('bp-income-card-value', moneyCard('bp-income'));
+  setCardValue('bp-household-card-value', activeSegText('#borrow', 'data-household'));
+  setCardValue('bp-expenses-card-value', moneyCard('bp-expenses'));
+  setCardValue('bp-debts-card-value', moneyCard('bp-debts', 'None'));
+  setCardValue('bp-deps-card-value', String(+document.getElementById('bp-deps').value || 0));
+  setCardValue('bp-rate-card-value', rateCard('bp-rate'));
+  setCardValue('bp-term-card-value', termCard('bp-term', 'bp-term-months'));
+
+  setCardValue('lmi-price-card-value', moneyCard('lmi-price'));
+  setCardValue('lmi-deposit-card-value', moneyCard('lmi-deposit'));
+}
+
+function syncDesktopInputCards() {
+  // Closed <details> hide their body in modern browsers even if CSS sets
+  // display on the children, so desktop keeps the original always-open fields
+  // by opening the wrapper cards.
+  const desktop = !PHONE_LAYOUT.matches;
+  document.querySelectorAll('details.input-card:not(.opt-section)').forEach(card => {
+    card.open = desktop;
+  });
+}
+
+function layoutPinnedHero() {
+  const phone = PHONE_LAYOUT.matches;
+  document.body.classList.toggle('phone-layout', phone);
+  syncDesktopInputCards();
+  document.querySelectorAll('.panel').forEach(panel => {
+    const grid = panel.querySelector(':scope > .panel-grid');
+    const results = grid ? grid.querySelector(':scope > .results') : null;
+    if (!grid || !results) return;
+    const hero = panel.querySelector('.result-card.primary');
+    if (!hero) return;
+    if (phone) {
+      if (hero.parentElement !== panel) panel.insertBefore(hero, panel.firstChild);
+      hero.classList.add('is-pinned');
+    } else {
+      if (hero.parentElement !== results) results.insertBefore(hero, results.firstChild);
+      hero.classList.remove('is-pinned');
+    }
+  });
+  updateMiniBar();
+}
+
+document.addEventListener('input', syncInputCards);
+document.addEventListener('change', syncInputCards);
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.seg, .step-btn, .tab, .add-event, .remove-event')) {
+    requestAnimationFrame(syncInputCards);
+  }
+});
+if (PHONE_LAYOUT.addEventListener) PHONE_LAYOUT.addEventListener('change', layoutPinnedHero);
+else if (PHONE_LAYOUT.addListener) PHONE_LAYOUT.addListener(layoutPinnedHero);
+
 /* Mobile mini-bar — mirrors the active panel's primary result while it's off-screen */
 let miniCard = null;
 let miniTick = false;
@@ -1739,4 +1868,6 @@ calcStampDuty();
 calcBorrowing();
 calcLMI();
 SHARE.updateHash();
+syncInputCards();
+layoutPinnedHero();
 updateMiniBar();

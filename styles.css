@@ -1298,6 +1298,136 @@ input.slider::-moz-range-thumb {
   white-space: nowrap;
 }
 
+/* ===== INPUT CARDS (phone prototype) ===== */
+details.input-card:not(.opt-section) {
+  margin: 0 0 8px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+details.input-card:not(.opt-section)[open] {
+  border-color: var(--c-sage);
+  box-shadow: var(--c-shadow);
+}
+details.input-card:not(.opt-section) > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 13px 16px;
+  list-style: none;
+  user-select: none;
+}
+details.input-card:not(.opt-section) > summary::-webkit-details-marker { display: none; }
+details.input-card:not(.opt-section) > summary::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: var(--c-pale);
+  color: var(--c-navy);
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+details.input-card:not(.opt-section)[open] > summary::before {
+  content: "−";
+  background: var(--c-sage);
+  color: var(--c-cream);
+}
+.input-card-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-navy);
+  min-width: 0;
+}
+.input-card-value {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 52%;
+}
+details.input-card:not(.opt-section) > .input-card-body {
+  padding: 0 16px 8px;
+}
+details.input-card:not(.opt-section) .field { margin-bottom: 10px; }
+details.input-card:not(.opt-section) .field-row .field { margin-bottom: 10px; }
+
+/* Desktop / tablet: keep the original always-open field stack */
+@media (min-width: 721px) {
+  details.input-card:not(.opt-section) {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    margin: 0;
+    overflow: visible;
+    box-shadow: none;
+  }
+  details.input-card:not(.opt-section)[open] {
+    border: none;
+    box-shadow: none;
+  }
+  details.input-card:not(.opt-section) > summary { display: none !important; }
+  details.input-card:not(.opt-section)::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+  details.input-card:not(.opt-section) > .input-card-body {
+    display: block !important;
+    padding: 0;
+  }
+  details.input-card:not(.opt-section) .field { margin-bottom: 18px; }
+  details.input-card:not(.opt-section) .field-row .field { margin-bottom: 18px; }
+  .opt-section .input-card-value { display: none; }
+}
+
+/* Phone: collapsed cards, pinned primary result, shorter first screen */
+@media (max-width: 720px) {
+  .content { padding: 14px 14px 20px; }
+  .panel h2 { font-size: 20px; }
+  .panel .hint { margin-bottom: 12px; }
+  .panel-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .inputs {
+    background: transparent;
+    border: none;
+    padding: 0;
+  }
+  .inputs .opt-section { background: var(--c-surface); }
+  .panel-grid > .results {
+    margin-top: 8px;
+  }
+  .panel.active > .result-card.primary.is-pinned {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    margin: 0 0 12px;
+    padding: 12px 16px 14px;
+  }
+  .result-card.primary.is-pinned .value { font-size: 32px; }
+  .opt-section.input-card > summary {
+    gap: 8px;
+  }
+  .opt-section .input-card-value {
+    font-size: 13px;
+    max-width: 42%;
+  }
+  .opt-section .count { margin-left: 0; }
+}
+
 /* ===== PRINT ===== */
 @media print {
   html, body {
@@ -1307,6 +1437,10 @@ input.slider::-moz-range-thumb {
   }
   .tabs, .share-btn, .help, .share-toast,
   .slider, .step-btn, .cta-row, .mini-bar { display: none !important; }
+  details.input-card:not(.opt-section) > summary { display: none !important; }
+  details.input-card:not(.opt-section)::details-content { content-visibility: visible; display: block; }
+  details.input-card:not(.opt-section) > .input-card-body { display: block !important; }
+  .result-card.primary.is-pinned { position: static !important; }
   .panel-grid { display: block !important; }
   .panel-grid > .results { position: static !important; }
   .inputs { border: none !important; padding: 0 !important; background: #fff !important; }

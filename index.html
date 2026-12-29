@@ -666,9 +666,23 @@
         </summary>
         <div class="input-card-body">
           <div class="field">
-            <label for="bp-income">Annual gross income (combined)</label>
+            <label for="bp-income" id="bp-income-label">Annual gross income</label>
             <div class="input-prefix"><span>$</span><input id="bp-income" class="money" type="text" inputmode="decimal" value="120,000"></div>
             <input type="range" class="slider" data-for="bp-income" min="30000" max="600000" step="5000" value="120000" aria-label="Income slider">
+          </div>
+        </div>
+      </details>
+
+      <details class="input-card" id="bp-income2-card" hidden>
+        <summary>
+          <span class="input-card-label">Partner income</span>
+          <span class="input-card-value" id="bp-income2-card-value">$0</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="bp-income2">Partner annual gross income</label>
+            <div class="input-prefix"><span>$</span><input id="bp-income2" class="money" type="text" inputmode="decimal" value="" placeholder="0"></div>
+            <input type="range" class="slider" data-for="bp-income2" min="0" max="600000" step="5000" value="0" aria-label="Partner income slider">
           </div>
         </div>
       </details>
@@ -713,6 +727,23 @@
             <div class="input-prefix"><span>$</span><input id="bp-debts" class="money" type="text" inputmode="decimal" value="" placeholder="0"></div>
           </div>
         </div>
+      </details>
+
+      <details class="opt-section input-card" id="bp-extra-debts-card">
+        <summary>HELP and credit cards <span class="input-card-value" id="bp-extra-debts-card-value">None</span></summary>
+        <label class="check-row" style="margin-top:12px;">
+          <input type="checkbox" id="bp-help">
+          <span>HELP / student loan <button type="button" class="help" data-tip="Uses the ATO 2026–27 compulsory repayment on this income. Leave unticked if there is no study or training loan.">?</button></span>
+        </label>
+        <label class="check-row" id="bp-help2-row" hidden>
+          <input type="checkbox" id="bp-help2">
+          <span>Partner has a HELP / student loan</span>
+        </label>
+        <div class="field" style="margin-top:12px;">
+          <label for="bp-cards">Credit card limits <button type="button" class="help" data-tip="Lenders assess the limit, not the balance. This estimate uses 3.8% of the combined limit each month. APRA’s guide gives 3% as an example; many lenders use 3.8%.">?</button></label>
+          <div class="input-prefix"><span>$</span><input id="bp-cards" class="money" type="text" inputmode="decimal" value="" placeholder="0"></div>
+        </div>
+        <small class="hint">Assessed at 3.8% of the limit per month, even if the balance is $0. Close unused cards to lift borrowing power.</small>
       </details>
 
       <details class="input-card" id="bp-deps-card">
@@ -787,8 +818,9 @@
         <details class="extra-tool assumptions">
           <summary>How is this calculated?</summary>
           <ul>
-            <li>After-tax income uses ATO 2026–27 resident brackets <em>plus the 2% Medicare levy</em>, with the low-income shade-in. Family thresholds apply to couples and to singles with dependants.</li>
-            <li>Living expenses are floored at a simplified <em>HEM benchmark</em> (≈ $1,750/mo single, ≈ $3,100/mo couple, + $550 per dependant, scaling with income) — lenders assess max(declared, HEM).</li>
+            <li>After-tax income uses ATO 2026–27 resident brackets <em>plus the 2% Medicare levy</em>, with the low-income shade-in. A couple is taxed as two people. Each partner’s Medicare levy is 2% of their own income, reduced when family income is under the family threshold.</li>
+            <li>Living expenses are floored at a simplified <em>HEM benchmark</em> (≈ $1,750/mo single, ≈ $3,100/mo couple, + $550 per dependant, scaling with combined income) — lenders assess max(declared, HEM).</li>
+            <li>Optional HELP repayments use the ATO 2026–27 compulsory rates on each person’s income. Credit card limits are assessed at 3.8% of the limit per month.</li>
             <li>85% of your monthly surplus is treated as available for repayments.</li>
             <li>The maximum loan is what that repayment services at the APRA-style assessment rate.</li>
           </ul>

@@ -50,10 +50,10 @@ const SHARE = (() => {
     'ln-charge','ln-days',
     'sd-price','sd-state','sd-sa-prop',
     'sd-cost-deposit','sd-cost-fees','sd-cost-convey',
-    'bp-income','bp-expenses','bp-debts','bp-deps','bp-rate','bp-term','bp-term-months',
+    'bp-income','bp-income2','bp-expenses','bp-debts','bp-cards','bp-deps','bp-rate','bp-term','bp-term-months',
     'lmi-price','lmi-deposit'
   ];
-  const CHECKBOXES = ['ln-offset-end', 'sd-cost-newhome', 'sd-cost-fhog', 'sd-cost-scheme'];
+  const CHECKBOXES = ['ln-offset-end', 'sd-cost-newhome', 'sd-cost-fhog', 'sd-cost-scheme', 'bp-help', 'bp-help2'];
   // Old per-tab params -> unified Loan params (first writer wins)
   const LEGACY = {
     'el-amount': 'ln-amount', 'po-balance': 'ln-amount', 'rep-amount': 'ln-amount', 'bd-amount': 'ln-amount',
@@ -1462,23 +1462,54 @@ document.querySelectorAll('#borrow [data-household]').forEach(btn => {
   });
 });
 
+function updateCoupleIncomeUI() {
+  const couple = bpHousehold === 'couple';
+  const card = document.getElementById('bp-income2-card');
+  if (card) {
+    card.hidden = !couple;
+    if (couple && !PHONE_LAYOUT.matches) card.open = true;
+  }
+  const label = document.getElementById('bp-income-label');
+  if (label) label.textContent = couple ? 'Your annual gross income' : 'Annual gross income';
+  const cardLabel = document.querySelector('#bp-income-card .input-card-label');
+  if (cardLabel) cardLabel.textContent = couple ? 'Your income' : 'Annual income';
+  const help2 = document.getElementById('bp-help2-row');
+  if (help2) help2.hidden = !couple;
+}
+
 function calcBorrowing() {
+  updateCoupleIncomeUI();
   const income   = num('bp-income');
+  const income2  = bpHousehold === 'couple' ? num('bp-income2') : 0;
   const expenses = num('bp-expenses');
   const debts    = num('bp-debts');
+  const cards    = num('bp-cards');
   const deps     = +document.getElementById('bp-deps').value || 0;
   const rate     = (+document.getElementById('bp-rate').value || 0) / 100;
   const termY    = +document.getElementById('bp-term').value || 0;
   const termM    = +document.getElementById('bp-term-months').value || 0;
   const term     = Math.max(1 / 12, termY + termM / 12);
+  const combined = income + income2;
 
-  if (income <= 0) return;
+  if (combined <= 0) return;
 
-  const netAnnual = afterTax(income) - medicareLevy(income, bpHousehold, deps);
+  let netAnnual;
+  if (bpHousehold === 'couple') {
+    const levy = coupleMedicareLevy(income, income2, deps);
+    netAnnual = (afterTax(income) - levy.levy1) + (afterTax(income2) - levy.levy2);
+  } else {
+    netAnnual = afterTax(income) - medicareLevy(income, bpHousehold, deps);
+  }
+  if (document.getElementById('bp-help') && document.getElementById('bp-help').checked) {
+    netAnnual -= helpRepayment(income);
+  }
+  if (bpHousehold === 'couple' && document.getElementById('bp-help2') && document.getElementById('bp-help2').checked) {
+    netAnnual -= helpRepayment(income2);
+  }
   const netMonthly = netAnnual / 12;
 
   // Lenders floor declared expenses at the HEM benchmark
-  const hem = hemMonthly(income, bpHousehold, deps);
+  const hem = hemMonthly(combined, bpHousehold, deps);
   const living = Math.max(expenses, hem);
   const note = document.getElementById('bp-hem-note');
   if (hem > expenses) {
@@ -1489,7 +1520,12 @@ function calcBorrowing() {
     note.hidden = true;
   }
 
-  const surplus = netMonthly - living - debts;
+  // Credit cards: lenders assess the limit, not the balance drawn.
+  // APG 223 gives 3% of the committed limit per month as an example of a
+  // prudent repayment. Many lenders use 3.8% (45.6% a year). This estimate
+  // uses 3.8%.
+  const cardCommitment = cards * 0.038;
+  const surplus = netMonthly - living - debts - cardCommitment;
   const maxPayment = Math.max(surplus * 0.85, 0);
 
   const r = rate / 12;
@@ -1514,6 +1550,32 @@ function afterTax(gross) {
   else if (gross > 45000)  tax = 4020  + (gross - 45000)  * 0.30;
   else if (gross > 18200)  tax = (gross - 18200) * 0.15;
   return gross - tax;
+}
+
+function coupleMedicareLevy(income1, income2, deps) {
+  // Each spouse pays the levy on their own taxable income. The low-income
+  // reduction uses family taxable income:
+  // https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-family-income
+  const familyIncome = income1 + income2;
+  const threshold = 47238 + 4338 * deps;
+  if (familyIncome <= threshold) return { levy1: 0, levy2: 0 };
+  const familyLevy = Math.min(0.02 * familyIncome, 0.10 * (familyIncome - threshold));
+  if (familyIncome <= 0) return { levy1: 0, levy2: 0 };
+  // Above the family shade-in, this equals 2% of each person's income.
+  return {
+    levy1: familyLevy * (income1 / familyIncome),
+    levy2: familyLevy * (income2 / familyIncome)
+  };
+}
+
+function helpRepayment(income) {
+  // 2026–27 compulsory repayment, marginal rates from 2025–26.
+  // https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates
+  // (updated 30 June 2026). Minimum repayment income $69,528.
+  if (income <= 69528) return 0;
+  if (income <= 129717) return (income - 69528) * 0.15;
+  if (income <= 186050) return 9028 + (income - 129717) * 0.17;
+  return income * 0.10;
 }
 
 function medicareLevy(gross, household, deps) {
@@ -1541,8 +1603,15 @@ function hemMonthly(grossAnnual, household, deps) {
   return base + depCost + uplift;
 }
 
-['bp-income', 'bp-expenses', 'bp-debts', 'bp-deps', 'bp-rate', 'bp-term', 'bp-term-months']
-  .forEach(id => document.getElementById(id).addEventListener('input', calcBorrowing));
+['bp-income', 'bp-income2', 'bp-expenses', 'bp-debts', 'bp-cards', 'bp-deps', 'bp-rate', 'bp-term', 'bp-term-months']
+  .forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', calcBorrowing);
+  });
+['bp-help', 'bp-help2'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('change', calcBorrowing);
+});
 
 /* ============================================================
    LMI ESTIMATOR
@@ -1925,9 +1994,17 @@ function syncInputCards() {
   setCardValue('sd-sa-prop-card-value', saPropSel ? (saPropLabels[saPropSel.value] || saPropSel.value) : '—');
 
   setCardValue('bp-income-card-value', moneyCard('bp-income'));
+  setCardValue('bp-income2-card-value', moneyCard('bp-income2', '$0'));
   setCardValue('bp-household-card-value', activeSegText('#borrow', 'data-household'));
   setCardValue('bp-expenses-card-value', moneyCard('bp-expenses'));
   setCardValue('bp-debts-card-value', moneyCard('bp-debts', 'None'));
+  const helpOn = document.getElementById('bp-help') && document.getElementById('bp-help').checked;
+  const help2On = bpHousehold === 'couple' && document.getElementById('bp-help2') && document.getElementById('bp-help2').checked;
+  const cardsAmt = num('bp-cards');
+  const extraBits = [];
+  if (helpOn || help2On) extraBits.push('HELP');
+  if (cardsAmt > 0) extraBits.push(fmt.format(cardsAmt) + ' cards');
+  setCardValue('bp-extra-debts-card-value', extraBits.length ? extraBits.join(' · ') : 'None');
   setCardValue('bp-deps-card-value', String(+document.getElementById('bp-deps').value || 0));
   setCardValue('bp-rate-card-value', rateCard('bp-rate'));
   setCardValue('bp-term-card-value', termCard('bp-term', 'bp-term-months'));

@@ -1,5 +1,5 @@
 /* LoanMate offline service worker */
-const CACHE = 'loanmate-v35';
+const CACHE = 'loanmate-v36';
 const ASSETS = [
   './',
   './index.html',

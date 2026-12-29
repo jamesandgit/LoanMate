@@ -21,7 +21,7 @@ It runs as a static page (open `index.html`), installs as a native-feeling app o
   - Offset account, steady extras, dated one-off / recurring extra repayments, rate-change stress tests, interest-only periods, property value / LVR / equity tracking
   - Live SVG chart and full amortisation schedule (yearly or monthly), rendered from the same simulation as every headline number
   - Savings split into *by offset*, *by extras*, and *combined* — in dollars **and** time
-- **Stamp duty** — all eight Australian states and territories with proper tiered scales; owner-occupier / investor / first-home-buyer toggle, with FHB concessions applied for NSW, VIC, QLD, WA, SA, TAS, ACT, NT. South Australian first-home relief is applied only to a new home, off-the-plan apartment, or vacant land; an established home pays the general rate.
+- **Stamp duty** — all eight Australian states and territories with proper tiered scales; owner-occupier / investor / first-home-buyer toggle, with FHB concessions applied for NSW, VIC, QLD, WA, SA, TAS, ACT, NT. South Australian first-home relief is applied only to a new home, off-the-plan apartment, or vacant land; an established home pays the general rate. A collapsed **Cost to buy** section adds deposit, duty, LMI and optional fees into one cash total.
 - **Borrowing power** — uses ATO 2026–27 resident tax brackets, dependant adjustments, and an APRA-style serviceability buffer
 - **LMI estimator** — six LVR bands × six loan-size tiers, modelled on industry-standard premium grids
 - **Installable + offline** — service worker caches everything on first load; "Add to Home Screen" makes it look and feel like a native app

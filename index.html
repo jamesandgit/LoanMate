@@ -589,6 +589,32 @@
         </div>
         <p class="disclaimer" id="sd-note">Estimate only — verify with your state revenue office.</p>
 
+        <details class="opt-section input-card" id="sd-cost-section">
+          <summary>Cost to buy <span class="input-card-value" id="sd-cost-card-value">Optional</span></summary>
+          <p class="hint" id="sd-cost-carry">Uses the property price and buyer type already entered above.</p>
+          <div class="field">
+            <label for="sd-cost-deposit">Deposit</label>
+            <div class="input-prefix"><span>$</span><input id="sd-cost-deposit" class="money" type="text" inputmode="decimal" value="150,000"></div>
+          </div>
+          <div class="field">
+            <label for="sd-cost-fees">Transfer and mortgage registration fees <span class="optional-tag">(optional)</span></label>
+            <div class="input-prefix"><span>$</span><input id="sd-cost-fees" class="money" type="text" inputmode="decimal" value="" placeholder="0"></div>
+          </div>
+          <div class="field">
+            <label for="sd-cost-convey">Conveyancing <span class="optional-tag">(optional)</span></label>
+            <div class="input-prefix"><span>$</span><input id="sd-cost-convey" class="money" type="text" inputmode="decimal" value="" placeholder="0"></div>
+          </div>
+          <div class="cost-breakdown">
+            <div><span>Deposit</span><strong id="sd-cost-deposit-out">—</strong></div>
+            <div><span>Stamp duty</span><strong id="sd-cost-duty-out">—</strong></div>
+            <div><span>LMI</span><strong id="sd-cost-lmi-out">—</strong></div>
+            <div><span>Registration fees</span><strong id="sd-cost-fees-out">—</strong></div>
+            <div><span>Conveyancing</span><strong id="sd-cost-convey-out">—</strong></div>
+            <div class="cost-total"><span>Total cash needed</span><strong id="sd-cost-total">—</strong></div>
+          </div>
+          <small class="hint">LMI uses the same estimate as the LMI tab. Registration fees and conveyancing vary; enter your quote if you have one.</small>
+        </details>
+
         <div class="cta-row">
           <button type="button" class="cta-chip" data-goto="lmi" data-map="sd-price:lmi-price">Check LMI for this price →</button>
         </div>
@@ -598,6 +624,7 @@
           <ul>
             <li>Uses each state's current transfer-duty scale. Owner-occupier and investor rates differ where the state says so: Victoria up to $550,000, the Queensland home concession, Western Australia up to $200,000, and the ACT.</li>
             <li>First-home mode applies the current concession. In South Australia, choose the property type: relief is $0 duty on an eligible new home, off-the-plan apartment, or vacant land (contracts from 13 February 2025, no price cap). An established home pays the general rate. Tasmania's first-home exemption ended for settlements after 30 June 2026. The Northern Territory has no general first-home duty concession.</li>
+            <li>Cost to buy adds the deposit, stamp duty and LMI, plus any registration fees and conveyancing you enter. It stays collapsed until you open it.</li>
             <li>Foreign-buyer surcharges and off-the-plan concessions are not included.</li>
             <li>Scales checked against revenue-office pages in December 2026. Confirm with your state revenue office.</li>
           </ul>

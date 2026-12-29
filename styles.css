@@ -704,6 +704,37 @@ small.hint {
   margin-left: auto;
 }
 
+/* Cost-to-buy breakdown on the Stamp Duty tab */
+.cost-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+.cost-breakdown > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+.cost-breakdown strong {
+  color: var(--c-text);
+  font-variant-numeric: tabular-nums;
+}
+.cost-breakdown .cost-total {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--c-border);
+  font-weight: 700;
+  color: var(--c-navy);
+}
+.cost-breakdown .cost-total strong {
+  font-size: 18px;
+  color: var(--c-navy);
+}
+
 /* Two-column field row */
 .field-row {
   display: grid;

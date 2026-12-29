@@ -49,6 +49,7 @@ const SHARE = (() => {
     'ln-offset','ln-io-years','ln-io-months','ln-start','ln-prop-value',
     'ln-charge','ln-days',
     'sd-price','sd-state','sd-sa-prop',
+    'sd-cost-deposit','sd-cost-fees','sd-cost-convey',
     'bp-income','bp-expenses','bp-debts','bp-deps','bp-rate','bp-term','bp-term-months',
     'lmi-price','lmi-deposit'
   ];
@@ -87,6 +88,8 @@ const SHARE = (() => {
     });
     const cmp = document.getElementById('ln-compare-section');
     if (cmp && cmp.open) params.set('cmpOpen', '1');
+    const cost = document.getElementById('sd-cost-section');
+    if (cost && cost.open) params.set('costOpen', '1');
     params.set('lnFreq', lnFreq);
     params.set('lnType', lnType);
     params.set('lnPtype', lnPtype);
@@ -137,6 +140,10 @@ const SHARE = (() => {
       if (params.get('cmpOpen') === '1') {
         const cmp = document.getElementById('ln-compare-section');
         if (cmp) cmp.open = true;
+      }
+      if (params.get('costOpen') === '1') {
+        const cost = document.getElementById('sd-cost-section');
+        if (cost) cost.open = true;
       }
       if (params.has('lnExtras')) {
         try { lnExtras = JSON.parse(params.get('lnExtras')) || []; } catch { lnExtras = []; }
@@ -1039,6 +1046,7 @@ function renderSchedule(sim) {
   });
 document.getElementById('ln-offset-end').addEventListener('change', calcLoan);
 document.getElementById('ln-compare-section').addEventListener('toggle', calcLoan);
+document.getElementById('sd-cost-section').addEventListener('toggle', () => SHARE.updateHash());
 ['ln-charge', 'ln-days'].forEach(id =>
   document.getElementById(id).addEventListener('input', calcVerifier));
 
@@ -1432,6 +1440,7 @@ function calcStampDuty() {
   document.getElementById('sd-amount').textContent = fmt.format(Math.round(result.duty));
   document.getElementById('sd-rate').textContent = pct(result.duty / price);
   document.getElementById('sd-note').textContent = result.note;
+  calcCostToBuy(result.duty);
   updateMiniBar();
 }
 ['sd-price', 'sd-state', 'sd-sa-prop'].forEach(id => {
@@ -1557,6 +1566,20 @@ function lmiBand(lvr) {
   return '95-97';
 }
 
+function lmiPremium(price, deposit) {
+  if (price <= 0) return 0;
+  const loan = Math.max(price - deposit, 0);
+  const lvr = loan / price;
+  const band = lmiBand(lvr);
+  if (!band) return 0;
+  const grid = LMI_GRID[band];
+  let rate = grid.tiers[grid.tiers.length - 1][1];
+  for (const [cap, r] of grid.tiers) {
+    if (loan <= cap) { rate = r; break; }
+  }
+  return loan * (rate / 100);
+}
+
 function calcLMI() {
   const price   = num('lmi-price');
   const deposit = num('lmi-deposit');
@@ -1567,23 +1590,45 @@ function calcLMI() {
 
   document.getElementById('lmi-loan').textContent = fmt.format(loan);
   document.getElementById('lmi-lvr').textContent = pct(lvr);
-
-  const band = lmiBand(lvr);
-  if (!band) {
-    document.getElementById('lmi-amount').textContent = '$0';
-    updateMiniBar();
-    return;
-  }
-  const grid = LMI_GRID[band];
-  let rate = grid.tiers[grid.tiers.length - 1][1];
-  for (const [cap, r] of grid.tiers) {
-    if (loan <= cap) { rate = r; break; }
-  }
-  const premium = loan * (rate / 100);
-  document.getElementById('lmi-amount').textContent = fmt.format(Math.round(premium));
+  document.getElementById('lmi-amount').textContent = fmt.format(Math.round(lmiPremium(price, deposit)));
   updateMiniBar();
 }
+
+function calcCostToBuy(duty) {
+  const price = num('sd-price');
+  const depositEl = document.getElementById('sd-cost-deposit');
+  if (!depositEl) return;
+  const deposit = num('sd-cost-deposit');
+  const fees = num('sd-cost-fees');
+  const convey = num('sd-cost-convey');
+  const dutyAmt = duty != null ? duty : (dutyFor(
+    document.getElementById('sd-state').value, price, sdBuyer, sdSaProp
+  ).duty);
+  const lmi = lmiPremium(price, deposit);
+  const total = deposit + dutyAmt + lmi + fees + convey;
+
+  const buyerLabel = sdBuyer === 'fhb' ? 'first home buyer' : sdBuyer === 'inv' ? 'investor' : 'owner-occupier';
+  const carry = document.getElementById('sd-cost-carry');
+  if (carry) {
+    carry.textContent = `Using the ${fmt.format(price)} property price and ${buyerLabel} duty already entered above.`;
+  }
+  const setOut = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = fmt.format(Math.round(value));
+  };
+  setOut('sd-cost-deposit-out', deposit);
+  setOut('sd-cost-duty-out', dutyAmt);
+  setOut('sd-cost-lmi-out', lmi);
+  setOut('sd-cost-fees-out', fees);
+  setOut('sd-cost-convey-out', convey);
+  setOut('sd-cost-total', total);
+  setCardValue('sd-cost-card-value', fmt.format(Math.round(total)));
+}
 ['lmi-price', 'lmi-deposit'].forEach(id => document.getElementById(id).addEventListener('input', calcLMI));
+['sd-cost-deposit', 'sd-cost-fees', 'sd-cost-convey'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => calcCostToBuy());
+});
 
 /* ============================================================
    UI HELPERS — money formatting, sliders, steppers, CTA chips,

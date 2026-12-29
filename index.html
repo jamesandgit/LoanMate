@@ -604,10 +604,27 @@
             <label for="sd-cost-convey">Conveyancing <span class="optional-tag">(optional)</span></label>
             <div class="input-prefix"><span>$</span><input id="sd-cost-convey" class="money" type="text" inputmode="decimal" value="" placeholder="0"></div>
           </div>
+          <div id="sd-fhb-help" hidden>
+            <label class="check-row" id="sd-newhome-row">
+              <input type="checkbox" id="sd-cost-newhome">
+              <span>New home, off-the-plan, or substantially renovated</span>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="sd-cost-fhog">
+              <span>Include the First Home Owner Grant <button type="button" class="help" data-tip="Off unless you tick it. The grant is a cash payment for eligible new homes and reduces the cash you need. Amounts and price caps differ by state. The ACT has no grant.">?</button></span>
+            </label>
+            <p class="hint" id="sd-fhog-note"></p>
+            <label class="check-row">
+              <input type="checkbox" id="sd-cost-scheme">
+              <span>I qualify for the Australian Government 5% Deposit Scheme <button type="button" class="help" data-tip="Off unless you tick it. If you qualify, Lenders Mortgage Insurance is treated as $0. You generally need a 5% deposit, to live in the home, and a price at or under the location cap. Confirm with a participating lender.">?</button></span>
+            </label>
+            <p class="hint" id="sd-scheme-note"></p>
+          </div>
           <div class="cost-breakdown">
             <div><span>Deposit</span><strong id="sd-cost-deposit-out">—</strong></div>
             <div><span>Stamp duty</span><strong id="sd-cost-duty-out">—</strong></div>
             <div><span>LMI</span><strong id="sd-cost-lmi-out">—</strong></div>
+            <div id="sd-cost-grant-row" hidden><span>First Home Owner Grant</span><strong id="sd-cost-grant-out">—</strong></div>
             <div><span>Registration fees</span><strong id="sd-cost-fees-out">—</strong></div>
             <div><span>Conveyancing</span><strong id="sd-cost-convey-out">—</strong></div>
             <div class="cost-total"><span>Total cash needed</span><strong id="sd-cost-total">—</strong></div>
@@ -625,6 +642,7 @@
             <li>Uses each state's current transfer-duty scale. Owner-occupier and investor rates differ where the state says so: Victoria up to $550,000, the Queensland home concession, Western Australia up to $200,000, and the ACT.</li>
             <li>First-home mode applies the current concession. In South Australia, choose the property type: relief is $0 duty on an eligible new home, off-the-plan apartment, or vacant land (contracts from 13 February 2025, no price cap). An established home pays the general rate. Tasmania's first-home exemption ended for settlements after 30 June 2026. The Northern Territory has no general first-home duty concession.</li>
             <li>Cost to buy adds the deposit, stamp duty and LMI, plus any registration fees and conveyancing you enter. It stays collapsed until you open it.</li>
+            <li>For a first home buyer, Cost to buy can include the state First Home Owner Grant and the Australian Government 5% Deposit Scheme. Both stay off unless chosen. The grant reduces cash needed. The scheme sets LMI to $0 when you say you qualify. The ACT has no First Home Owner Grant.</li>
             <li>Foreign-buyer surcharges and off-the-plan concessions are not included.</li>
             <li>Scales checked against revenue-office pages in December 2026. Confirm with your state revenue office.</li>
           </ul>

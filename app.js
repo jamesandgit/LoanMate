@@ -48,7 +48,7 @@ const SHARE = (() => {
     'ln-amount','ln-rate','ln-rate2','ln-term','ln-term-months','ln-payment','ln-extra',
     'ln-offset','ln-io-years','ln-io-months','ln-start','ln-prop-value',
     'ln-charge','ln-days',
-    'sd-price','sd-state',
+    'sd-price','sd-state','sd-sa-prop',
     'bp-income','bp-expenses','bp-debts','bp-deps','bp-rate','bp-term','bp-term-months',
     'lmi-price','lmi-deposit'
   ];
@@ -92,6 +92,7 @@ const SHARE = (() => {
     params.set('lnPtype', lnPtype);
     params.set('lnView', lnView);
     params.set('sdBuyer', sdBuyer);
+    params.set('sdSaProp', sdSaProp);
     params.set('bpHousehold', bpHousehold);
     if (lnExtras.length > 0) params.set('lnExtras', JSON.stringify(lnExtras));
     if (lnRates.length > 0)  params.set('lnRates',  JSON.stringify(lnRates));
@@ -150,6 +151,15 @@ const SHARE = (() => {
       if (params.has('lnPtype')) clickSeg('#loan', 'data-lptype', params.get('lnPtype'));
       if (params.has('lnView'))  clickSeg('#loan', 'data-lview',  params.get('lnView'));
       if (params.has('sdBuyer')) clickSeg('#stamp', 'data-buyer', params.get('sdBuyer'));
+      if (params.has('sdSaProp')) {
+        const prop = document.getElementById('sd-sa-prop');
+        if (prop && ['established', 'new', 'offplan', 'vacant'].includes(params.get('sdSaProp'))) {
+          prop.value = params.get('sdSaProp');
+          sdSaProp = prop.value;
+        }
+      } else if (params.has('sd-sa-prop')) {
+        sdSaProp = document.getElementById('sd-sa-prop').value;
+      }
       if (params.has('bpHousehold')) clickSeg('#borrow', 'data-household', params.get('bpHousehold'));
       if (params.has('tab')) {
         const tabBtn = document.querySelector(`.tab[data-tab="${params.get('tab')}"]`);
@@ -1267,7 +1277,7 @@ function ntDuty(p) {
 
 const DUTY_NOTE = 'Estimate only. Foreign-purchaser surcharges are not included. Verify with your state revenue office.';
 
-function dutyFor(state, price, buyer) {
+function dutyFor(state, price, buyer, saProp) {
   switch (state) {
     case 'NSW': {
       if (buyer === 'fhb') {
@@ -1343,9 +1353,18 @@ function dutyFor(state, price, buyer) {
     case 'SA': {
       const general = saDuty(price);
       if (buyer === 'fhb') {
+        const kind = saProp || 'established';
+        const eligible = kind === 'new' || kind === 'offplan' || kind === 'vacant';
+        if (eligible) {
+          const label = kind === 'new' ? 'new home' : kind === 'offplan' ? 'off-the-plan apartment' : 'vacant land';
+          return {
+            duty: 0,
+            note: `First home buyer relief (contracts from 13 February 2025): no duty on an eligible ${label}, at any price. Confirm eligibility with RevenueSA.`
+          };
+        }
         return {
-          duty: 0,
-          note: `First home buyer relief (contracts from 13 February 2025): no duty on an eligible new home, off-the-plan apartment or vacant land, at any price. An established home does not qualify and pays the general rate of ${fmt.format(Math.round(general))}.`
+          duty: general,
+          note: `An established home does not qualify for South Australian first home buyer stamp duty relief. This is the general rate of ${fmt.format(Math.round(general))}. Relief applies only to a new home, off-the-plan apartment, or vacant land.`
         };
       }
       return { duty: general, note: 'South Australian general conveyance duty. Owner-occupiers and investors pay the same scale. ' + DUTY_NOTE };
@@ -1379,6 +1398,20 @@ function dutyFor(state, price, buyer) {
 }
 
 let sdBuyer = 'oo';
+let sdSaProp = 'established';
+
+function saFhbPropertyApplies() {
+  return document.getElementById('sd-state').value === 'SA' && sdBuyer === 'fhb';
+}
+
+function updateSaPropUI() {
+  const card = document.getElementById('sd-sa-prop-card');
+  if (!card) return;
+  const show = saFhbPropertyApplies();
+  card.hidden = !show;
+  if (show && !PHONE_LAYOUT.matches) card.open = true;
+}
+
 document.querySelectorAll('#stamp .seg').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('#stamp .seg').forEach(b => b.classList.toggle('active', b === btn));
@@ -1390,15 +1423,23 @@ document.querySelectorAll('#stamp .seg').forEach(btn => {
 function calcStampDuty() {
   const price = num('sd-price');
   const state = document.getElementById('sd-state').value;
+  const propEl = document.getElementById('sd-sa-prop');
+  if (propEl) sdSaProp = propEl.value || 'established';
+  updateSaPropUI();
   if (price <= 0) return;
 
-  const result = dutyFor(state, price, sdBuyer);
+  const result = dutyFor(state, price, sdBuyer, sdSaProp);
   document.getElementById('sd-amount').textContent = fmt.format(Math.round(result.duty));
   document.getElementById('sd-rate').textContent = pct(result.duty / price);
   document.getElementById('sd-note').textContent = result.note;
   updateMiniBar();
 }
-['sd-price', 'sd-state'].forEach(id => document.getElementById(id).addEventListener('input', calcStampDuty));
+['sd-price', 'sd-state', 'sd-sa-prop'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', calcStampDuty);
+});
+document.getElementById('sd-sa-prop').addEventListener('change', calcStampDuty);
+document.getElementById('sd-state').addEventListener('change', calcStampDuty);
 
 /* ============================================================
    BORROWING POWER
@@ -1730,6 +1771,9 @@ function syncInputCards() {
   const stateSel = document.getElementById('sd-state');
   setCardValue('sd-state-card-value', stateSel ? stateSel.value : '—');
   setCardValue('sd-buyer-card-value', activeSegText('#stamp', 'data-buyer'));
+  const saPropSel = document.getElementById('sd-sa-prop');
+  const saPropLabels = { established: 'Established home', new: 'New home', offplan: 'Off-the-plan apartment', vacant: 'Vacant land' };
+  setCardValue('sd-sa-prop-card-value', saPropSel ? (saPropLabels[saPropSel.value] || saPropSel.value) : '—');
 
   setCardValue('bp-income-card-value', moneyCard('bp-income'));
   setCardValue('bp-household-card-value', activeSegText('#borrow', 'data-household'));

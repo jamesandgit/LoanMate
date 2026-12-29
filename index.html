@@ -557,6 +557,25 @@
         </div>
       </details>
 
+      <details class="input-card" id="sd-sa-prop-card" hidden>
+        <summary>
+          <span class="input-card-label">Property type</span>
+          <span class="input-card-value" id="sd-sa-prop-card-value">Established home</span>
+        </summary>
+        <div class="input-card-body">
+          <div class="field">
+            <label for="sd-sa-prop">Property type <button type="button" class="help" data-tip="South Australian first-home stamp duty relief (contracts from 13 February 2025) applies only to a new home, an off-the-plan apartment, or vacant land to build on. An established home pays the general rate. Confirm with RevenueSA.">?</button></label>
+            <select id="sd-sa-prop">
+              <option value="established" selected>Established home</option>
+              <option value="new">New home</option>
+              <option value="offplan">Off-the-plan apartment</option>
+              <option value="vacant">Vacant land</option>
+            </select>
+            <small class="hint">Shown for a South Australian first home buyer. Relief is for a new home, off-the-plan apartment, or vacant land — not an established home.</small>
+          </div>
+        </div>
+      </details>
+
       </div><!-- /.inputs -->
 
       <div class="results">
@@ -578,7 +597,7 @@
           <summary>How is this calculated?</summary>
           <ul>
             <li>Uses each state's current transfer-duty scale. Owner-occupier and investor rates differ where the state says so: Victoria up to $550,000, the Queensland home concession, Western Australia up to $200,000, and the ACT.</li>
-            <li>First-home mode applies the current concession. South Australian relief is for an eligible new home, not an established home. Tasmania's first-home exemption ended for settlements after 30 June 2026. The Northern Territory has no general first-home duty concession.</li>
+            <li>First-home mode applies the current concession. In South Australia, choose the property type: relief is $0 duty on an eligible new home, off-the-plan apartment, or vacant land (contracts from 13 February 2025, no price cap). An established home pays the general rate. Tasmania's first-home exemption ended for settlements after 30 June 2026. The Northern Territory has no general first-home duty concession.</li>
             <li>Foreign-buyer surcharges and off-the-plan concessions are not included.</li>
             <li>Scales checked against revenue-office pages in December 2026. Confirm with your state revenue office.</li>
           </ul>

@@ -53,7 +53,7 @@ const SHARE = (() => {
     'bp-income','bp-expenses','bp-debts','bp-deps','bp-rate','bp-term','bp-term-months',
     'lmi-price','lmi-deposit'
   ];
-  const CHECKBOXES = ['ln-offset-end'];
+  const CHECKBOXES = ['ln-offset-end', 'sd-cost-newhome', 'sd-cost-fhog', 'sd-cost-scheme'];
   // Old per-tab params -> unified Loan params (first writer wins)
   const LEGACY = {
     'el-amount': 'ln-amount', 'po-balance': 'ln-amount', 'rep-amount': 'ln-amount', 'bd-amount': 'ln-amount',
@@ -1594,24 +1594,118 @@ function calcLMI() {
   updateMiniBar();
 }
 
+// First Home Owner Grant amounts and caps checked December 2026.
+// NSW $10,000 new home ≤ $600,000: https://www.revenue.nsw.gov.au/grants-schemes/first-home-owner-new-homes-grant
+// VIC $10,000 new home ≤ $750,000: https://www.sro.vic.gov.au/about-us/rates-and-statistics/current-rates/first-home-owner-grant-current-rates
+// QLD $30,000 new home < $750,000: https://qro.qld.gov.au/property-concessions-grants/first-home-grant/eligibility/
+// WA $10,000 new home, $800,000 south of the 26th parallel: https://www.wa.gov.au/government/publications/about-the-first-home-owner-grant
+// SA up to $15,000 new home / off-the-plan, not vacant land alone: https://www.revenuesa.sa.gov.au/first-home-owners-grant
+// TAS $20,000 new home, 1 July 2026 – 30 June 2027: https://www.sro.tas.gov.au/first-home-owner/eligibility
+// ACT grant ceased 1 July 2019: https://www.revenue.act.gov.au/home-buyer-assistance/first-home-owner-grant
+// NT HomeGrown Territory Grant $50,000 new home, contracts to 30 September 2027: https://nt.gov.au/property/home-owner-assistance/buy-build-new-home
+function firstHomeGrant(state, price, isNewHome) {
+  if (state === 'ACT') {
+    return { amount: 0, note: 'The ACT has no First Home Owner Grant. Payments ceased on 1 July 2019 and were replaced by the Home Buyer Concession Scheme, which reduces stamp duty rather than paying a grant.' };
+  }
+  if (!isNewHome) {
+    return { amount: 0, note: state === 'NT'
+      ? 'The $50,000 HomeGrown Territory Grant is for a new home. The earlier $10,000 established-home grant applied only to contracts signed by 30 September 2025.'
+      : 'This grant is for a new home, off-the-plan purchase, or substantially renovated home. An established home does not qualify.' };
+  }
+  if (state === 'NSW') {
+    if (price > 600000) return { amount: 0, note: 'NSW First Home Owner (New Homes) Grant: $10,000, but the purchase price must not exceed $600,000 for a newly built home.' };
+    return { amount: 10000, note: 'NSW First Home Owner (New Homes) Grant: $10,000 for an eligible new home priced at $600,000 or under.' };
+  }
+  if (state === 'VIC') {
+    if (price > 750000) return { amount: 0, note: 'Victorian First Home Owner Grant: $10,000, for an eligible new home valued at up to $750,000.' };
+    return { amount: 10000, note: 'Victorian First Home Owner Grant: $10,000 for an eligible new home valued at up to $750,000.' };
+  }
+  if (state === 'QLD') {
+    if (price >= 750000) return { amount: 0, note: 'Queensland first home owner grant: $30,000, for a new home valued at less than $750,000.' };
+    return { amount: 30000, note: 'Queensland first home owner grant: $30,000 for an eligible new home valued at less than $750,000.' };
+  }
+  if (state === 'WA') {
+    if (price > 800000) return { amount: 0, note: 'WA First Home Owner Grant: $10,000. The cap is $800,000 south of the 26th parallel (including Perth) and $1,000,000 north of it. This estimate uses the $800,000 cap.' };
+    return { amount: Math.min(10000, price), note: 'WA First Home Owner Grant: $10,000 for an eligible new home. Cap $800,000 south of the 26th parallel, $1,000,000 north.' };
+  }
+  if (state === 'SA') {
+    if (sdSaProp === 'vacant') return { amount: 0, note: 'South Australian First Home Owner Grant does not apply to vacant land alone. It can apply once there is a contract to build a new home.' };
+    return { amount: Math.min(15000, price), note: 'South Australian First Home Owner Grant: up to $15,000 for an eligible new home or off-the-plan apartment. No price cap for contracts from 6 June 2024.' };
+  }
+  if (state === 'TAS') {
+    return { amount: 20000, note: 'Tasmanian First Home Owner Grant: $20,000 for an eligible new home with a transaction commencing between 1 July 2026 and 30 June 2027.' };
+  }
+  if (state === 'NT') {
+    return { amount: 50000, note: 'Northern Territory HomeGrown Territory Grant: $50,000 for an eligible first home buyer building or buying a new home. Contracts must be signed by 30 September 2027. No price cap.' };
+  }
+  return { amount: 0, note: 'No First Home Owner Grant is modelled for this state.' };
+}
+
+const SCHEME_CAPITAL_CAP = {
+  NSW: 1500000, VIC: 950000, QLD: 1000000, WA: 850000,
+  SA: 900000, TAS: 700000, ACT: 1000000, NT: 750000
+};
+
+function schemeNote(state, price, deposit) {
+  const cap = SCHEME_CAPITAL_CAP[state];
+  const minDeposit = price * 0.05;
+  const bits = [
+    'Australian Government 5% Deposit Scheme: no Lenders Mortgage Insurance if you qualify.',
+    'You generally need at least a 5% deposit, to buy a home to live in, and a price at or under the location cap.'
+  ];
+  if (cap) bits.push(`Capital-city cap for ${state}: ${fmt.format(cap)}. Regional caps can be lower.`);
+  if (deposit + 0.5 < minDeposit) bits.push(`This deposit is under 5% (${fmt.format(Math.round(minDeposit))}).`);
+  if (cap && price > cap) bits.push('This price is above the capital-city cap, so a regional cap is even less likely to fit.');
+  bits.push('Confirm eligibility with a participating lender.');
+  return bits.join(' ');
+}
+
+function costIsNewHome() {
+  const state = document.getElementById('sd-state').value;
+  if (state === 'SA' && sdBuyer === 'fhb') {
+    return sdSaProp === 'new' || sdSaProp === 'offplan';
+  }
+  const box = document.getElementById('sd-cost-newhome');
+  return !!(box && box.checked);
+}
+
+function updateFhbHelpUI() {
+  const wrap = document.getElementById('sd-fhb-help');
+  if (!wrap) return;
+  const show = sdBuyer === 'fhb';
+  wrap.hidden = !show;
+  const newRow = document.getElementById('sd-newhome-row');
+  if (newRow) newRow.hidden = document.getElementById('sd-state').value === 'SA';
+}
+
 function calcCostToBuy(duty) {
   const price = num('sd-price');
   const depositEl = document.getElementById('sd-cost-deposit');
   if (!depositEl) return;
+  updateFhbHelpUI();
   const deposit = num('sd-cost-deposit');
   const fees = num('sd-cost-fees');
   const convey = num('sd-cost-convey');
-  const dutyAmt = duty != null ? duty : (dutyFor(
-    document.getElementById('sd-state').value, price, sdBuyer, sdSaProp
-  ).duty);
-  const lmi = lmiPremium(price, deposit);
-  const total = deposit + dutyAmt + lmi + fees + convey;
+  const state = document.getElementById('sd-state').value;
+  const dutyAmt = duty != null ? duty : (dutyFor(state, price, sdBuyer, sdSaProp).duty);
+  const schemeOn = sdBuyer === 'fhb' && document.getElementById('sd-cost-scheme') && document.getElementById('sd-cost-scheme').checked;
+  const fhogOn = sdBuyer === 'fhb' && document.getElementById('sd-cost-fhog') && document.getElementById('sd-cost-fhog').checked;
+  let lmi = lmiPremium(price, deposit);
+  if (schemeOn) lmi = 0;
+  const grantInfo = firstHomeGrant(state, price, costIsNewHome());
+  const grant = fhogOn ? grantInfo.amount : 0;
+  const total = Math.max(0, deposit + dutyAmt + lmi + fees + convey - grant);
 
   const buyerLabel = sdBuyer === 'fhb' ? 'first home buyer' : sdBuyer === 'inv' ? 'investor' : 'owner-occupier';
   const carry = document.getElementById('sd-cost-carry');
   if (carry) {
     carry.textContent = `Using the ${fmt.format(price)} property price and ${buyerLabel} duty already entered above.`;
   }
+  const fhogNote = document.getElementById('sd-fhog-note');
+  if (fhogNote) fhogNote.textContent = sdBuyer === 'fhb' ? grantInfo.note : '';
+  const schemeNoteEl = document.getElementById('sd-scheme-note');
+  if (schemeNoteEl) schemeNoteEl.textContent = sdBuyer === 'fhb' ? schemeNote(state, price, deposit) : '';
+
   const setOut = (id, value) => {
     const el = document.getElementById(id);
     if (el) el.textContent = fmt.format(Math.round(value));
@@ -1621,6 +1715,12 @@ function calcCostToBuy(duty) {
   setOut('sd-cost-lmi-out', lmi);
   setOut('sd-cost-fees-out', fees);
   setOut('sd-cost-convey-out', convey);
+  const grantRow = document.getElementById('sd-cost-grant-row');
+  if (grantRow) {
+    grantRow.hidden = !(sdBuyer === 'fhb' && fhogOn);
+    const grantOut = document.getElementById('sd-cost-grant-out');
+    if (grantOut) grantOut.textContent = grant ? '−' + fmt.format(Math.round(grant)) : fmt.format(0);
+  }
   setOut('sd-cost-total', total);
   setCardValue('sd-cost-card-value', fmt.format(Math.round(total)));
 }
@@ -1628,6 +1728,10 @@ function calcCostToBuy(duty) {
 ['sd-cost-deposit', 'sd-cost-fees', 'sd-cost-convey'].forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('input', () => calcCostToBuy());
+});
+['sd-cost-newhome', 'sd-cost-fhog', 'sd-cost-scheme'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('change', () => calcCostToBuy());
 });
 
 /* ============================================================

@@ -53,7 +53,7 @@ const SHARE = (() => {
     'bp-income','bp-income2','bp-expenses','bp-debts','bp-cards','bp-deps','bp-rate','bp-term','bp-term-months',
     'lmi-price','lmi-deposit'
   ];
-  const CHECKBOXES = ['ln-offset-end', 'sd-cost-newhome', 'sd-cost-fhog', 'sd-cost-scheme', 'bp-help', 'bp-help2'];
+  const CHECKBOXES = ['ln-offset-end', 'sd-cost-newhome', 'sd-cost-fhog', 'sd-cost-scheme', 'bp-help', 'bp-help2', 'sd-foreign'];
   // Old per-tab params -> unified Loan params (first writer wins)
   const LEGACY = {
     'el-amount': 'ln-amount', 'po-balance': 'ln-amount', 'rep-amount': 'ln-amount', 'bd-amount': 'ln-amount',
@@ -1283,7 +1283,41 @@ function ntDuty(p) {
   return p * 0.0595;
 }
 
-const DUTY_NOTE = 'Estimate only. Foreign-purchaser surcharges are not included. Verify with your state revenue office.';
+const DUTY_NOTE = 'Estimate only. Verify with your state revenue office.';
+
+// Foreign-purchaser duty surcharge rates, checked December 2026.
+// NSW 9% from 1 Jan 2025: https://www.revenue.nsw.gov.au/taxes-duties-levies-royalties/transfer-duty/surcharge-purchaser-duty/what-is-surcharge-purchaser-duty
+// VIC 8%: https://www.sro.vic.gov.au/about-us/rates-and-statistics/current-rates/foreign-purchaser-additional-duty-current-rates
+// QLD 8% from 1 Jul 2024: https://qro.qld.gov.au/duties/investors/afad/
+// WA 7%: https://www.wa.gov.au/government/publications/foreign-transfer-duty
+// SA 7%: https://www.revenuesa.sa.gov.au/stamp-duty-land/FOS
+// TAS 8% residential: https://www.sro.tas.gov.au/property-transfer-duties/foreign-investor-duty-surcharge/rates-of-surcharge
+// ACT: no conveyance-duty surcharge; land tax surcharge is separate.
+// NT Stamp Duty Act 1978 has no foreign-purchaser surcharge.
+const FOREIGN_SURCHARGE = {
+  NSW: 0.09, VIC: 0.08, QLD: 0.08, WA: 0.07, SA: 0.07, TAS: 0.08, ACT: 0, NT: 0
+};
+
+function applyForeignSurcharge(state, price, result, foreign) {
+  if (!foreign) return result;
+  const rate = FOREIGN_SURCHARGE[state] || 0;
+  if (rate <= 0) {
+    const none = state === 'ACT'
+      ? 'The ACT has no foreign-purchaser surcharge on conveyance duty. A separate annual land-tax surcharge can still apply to foreign owners.'
+      : 'The Northern Territory has no foreign-purchaser surcharge on stamp duty.';
+    return { duty: result.duty, note: result.note + ' ' + none };
+  }
+  // Victoria: if the transfer is exempt from land transfer duty, it is also
+  // exempt from foreign purchaser additional duty.
+  if (state === 'VIC' && result.duty <= 0) {
+    return { duty: 0, note: result.note + ' Victorian foreign purchaser additional duty does not apply when the transfer is exempt from land transfer duty.' };
+  }
+  const surcharge = price * rate;
+  return {
+    duty: result.duty + surcharge,
+    note: result.note + ` Foreign purchaser surcharge ${(rate * 100).toFixed(0)}% adds ${fmt.format(Math.round(surcharge))}.`
+  };
+}
 
 function dutyFor(state, price, buyer, saProp) {
   switch (state) {
@@ -1436,7 +1470,8 @@ function calcStampDuty() {
   updateSaPropUI();
   if (price <= 0) return;
 
-  const result = dutyFor(state, price, sdBuyer, sdSaProp);
+  const foreign = document.getElementById('sd-foreign') && document.getElementById('sd-foreign').checked;
+  const result = applyForeignSurcharge(state, price, dutyFor(state, price, sdBuyer, sdSaProp), foreign);
   document.getElementById('sd-amount').textContent = fmt.format(Math.round(result.duty));
   document.getElementById('sd-rate').textContent = pct(result.duty / price);
   document.getElementById('sd-note').textContent = result.note;
@@ -1449,6 +1484,7 @@ function calcStampDuty() {
 });
 document.getElementById('sd-sa-prop').addEventListener('change', calcStampDuty);
 document.getElementById('sd-state').addEventListener('change', calcStampDuty);
+document.getElementById('sd-foreign').addEventListener('change', calcStampDuty);
 
 /* ============================================================
    BORROWING POWER
@@ -1756,7 +1792,8 @@ function calcCostToBuy(duty) {
   const fees = num('sd-cost-fees');
   const convey = num('sd-cost-convey');
   const state = document.getElementById('sd-state').value;
-  const dutyAmt = duty != null ? duty : (dutyFor(state, price, sdBuyer, sdSaProp).duty);
+  const foreign = document.getElementById('sd-foreign') && document.getElementById('sd-foreign').checked;
+  const dutyAmt = duty != null ? duty : applyForeignSurcharge(state, price, dutyFor(state, price, sdBuyer, sdSaProp), foreign).duty;
   const schemeOn = sdBuyer === 'fhb' && document.getElementById('sd-cost-scheme') && document.getElementById('sd-cost-scheme').checked;
   const fhogOn = sdBuyer === 'fhb' && document.getElementById('sd-cost-fhog') && document.getElementById('sd-cost-fhog').checked;
   let lmi = lmiPremium(price, deposit);
@@ -1989,6 +2026,8 @@ function syncInputCards() {
   const stateSel = document.getElementById('sd-state');
   setCardValue('sd-state-card-value', stateSel ? stateSel.value : '—');
   setCardValue('sd-buyer-card-value', activeSegText('#stamp', 'data-buyer'));
+  const foreignOn = document.getElementById('sd-foreign') && document.getElementById('sd-foreign').checked;
+  setCardValue('sd-foreign-card-value', foreignOn ? 'On' : 'Off');
   const saPropSel = document.getElementById('sd-sa-prop');
   const saPropLabels = { established: 'Established home', new: 'New home', offplan: 'Off-the-plan apartment', vacant: 'Vacant land' };
   setCardValue('sd-sa-prop-card-value', saPropSel ? (saPropLabels[saPropSel.value] || saPropSel.value) : '—');
